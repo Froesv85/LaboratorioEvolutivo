@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin — Laboratório Evolutivo</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    .admin-shell {
+      min-height: 100vh;
+      padding: 40px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 32px;
+    }
+    .admin-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      max-width: 800px;
+    }
+    .admin-header-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .admin-title {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--text-strong);
+      margin: 0;
+    }
+    .admin-badge {
+      font-family: "Segoe UI", sans-serif;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #fff;
+      background: #b94a48;
+      border-radius: 6px;
+      padding: 4px 10px;
+    }
+    .admin-header-actions {
+      display: flex;
+      gap: 10px;
+    }
+    .btn-ghost {
+      font-family: "Segoe UI", sans-serif;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 9px 18px;
+      border-radius: 9px;
+      border: 1.5px solid var(--line);
+      background: transparent;
+      color: var(--text-soft);
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .btn-ghost:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Stats cards */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 16px;
+      width: 100%;
+      max-width: 800px;
+    }
+    .stat-card {
+      background: var(--panel);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      padding: 22px 20px;
+      text-align: center;
+    }
+    .stat-value {
+      font-size: 2.2rem;
+      font-weight: 700;
+      color: var(--accent);
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+    .stat-label {
+      font-family: "Segoe UI", sans-serif;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    /* Delete section */
+    .delete-panel {
+      background: var(--panel);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      padding: 32px 36px;
+      width: 100%;
+      max-width: 800px;
+    }
+    .delete-panel h2 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text-strong);
+      margin: 0 0 6px;
+    }
+    .delete-panel p {
+      font-family: "Segoe UI", sans-serif;
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin: 0 0 24px;
+    }
+    .delete-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .delete-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 18px;
+      border-radius: 12px;
+      border: 1.5px solid var(--line);
+      background: var(--bg);
+    }
+    .delete-row-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .delete-row-name {
+      font-family: "Segoe UI", sans-serif;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-strong);
+    }
+    .delete-row-count {
+      font-family: "Segoe UI", sans-serif;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .btn-delete {
+      font-family: "Segoe UI", sans-serif;
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 9px 20px;
+      border-radius: 9px;
+      border: none;
+      background: #fdecea;
+      color: #b94a48;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s;
+    }
+    .btn-delete:hover {
+      background: #f5c6c4;
+    }
+    .btn-delete:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .btn-delete-all {
+      background: #b94a48;
+      color: #fff;
+    }
+    .btn-delete-all:hover {
+      background: #9b3533;
+    }
+
+    /* Feedback toast */
+    .admin-toast {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--panel);
+      border-radius: 12px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.18);
+      padding: 14px 24px;
+      font-family: "Segoe UI", sans-serif;
+      font-size: 0.9rem;
+      color: var(--text-strong);
+      opacity: 0;
+      transition: opacity 0.25s, transform 0.25s;
+      pointer-events: none;
+      z-index: 999;
+    }
+    .admin-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    .admin-toast.success { border-left: 4px solid #4caf50; }
+    .admin-toast.error   { border-left: 4px solid #b94a48; }
+
+    /* Modal de confirmação */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-overlay.open {
+      display: flex;
+    }
+    .modal-box {
+      background: var(--panel);
+      border-radius: 18px;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.25);
+      padding: 36px 40px;
+      max-width: 420px;
+      width: 100%;
+      text-align: center;
+    }
+    .modal-icon {
+      font-size: 2.4rem;
+      margin-bottom: 12px;
+    }
+    .modal-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--text-strong);
+      margin: 0 0 10px;
+    }
+    .modal-body {
+      font-family: "Segoe UI", sans-serif;
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin: 0 0 28px;
+    }
+    .modal-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+    }
+    .btn-cancel {
+      font-family: "Segoe UI", sans-serif;
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 11px 28px;
+      border-radius: 10px;
+      border: 1.5px solid var(--line);
+      background: transparent;
+      color: var(--text-soft);
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .btn-cancel:hover { border-color: var(--accent); }
+    .btn-confirm-delete {
+      font-family: "Segoe UI", sans-serif;
+      font-size: 0.9rem;
+      font-weight: 700;
+      padding: 11px 28px;
+      border-radius: 10px;
+      border: none;
+      background: #b94a48;
+      color: #fff;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-confirm-delete:hover { background: #9b3533; }
+  </style>
+</head>
+<body>
+  <div class="ambient"></div>
+
+  <div class="admin-shell">
+
+    <header class="admin-header">
+      <div class="admin-header-left">
+        <h1 class="admin-title">Painel Admin</h1>
+        <span class="admin-badge">froes.admin</span>
+      </div>
+      <div class="admin-header-actions">
+        <button class="btn-ghost" onclick="window.location.href='/inicio'">Voltar ao jogo</button>
+        <button class="btn-ghost" id="btn-logout">Sair</button>
+      </div>
+    </header>
+
+    <!-- Estatísticas -->
+    <div class="stats-grid" id="stats-grid">
+      <div class="stat-card">
+        <div class="stat-value" id="stat-total">{{ stats.total_scores }}</div>
+        <div class="stat-label">Pontuações totais</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-players">{{ stats.total_players }}</div>
+        <div class="stat-label">Jogadores</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-knapsack">{{ stats.by_mode.get('knapsack', 0) }}</div>
+        <div class="stat-label">Mochila (AG)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-ants">{{ stats.by_mode.get('ants', 0) }}</div>
+        <div class="stat-label">Formigas (ACO)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-birds">{{ stats.by_mode.get('birds', 0) }}</div>
+        <div class="stat-label">Pássaros (PSO)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-charles">{{ stats.charles_lineages }}</div>
+        <div class="stat-label">Linhagens Charles</div>
+      </div>
+    </div>
+
+    <!-- Ações de limpeza -->
+    <div class="delete-panel">
+      <h2>Gerenciar Ranking</h2>
+      <p>Selecione o que deseja apagar. A ação é irreversível.</p>
+
+      <div class="delete-actions">
+        <div class="delete-row">
+          <div class="delete-row-info">
+            <span class="delete-row-name">Mochila (AG)</span>
+            <span class="delete-row-count" id="count-knapsack">{{ stats.by_mode.get('knapsack', 0) }} registros</span>
+          </div>
+          <button class="btn-delete" onclick="confirmDelete('knapsack', 'Mochila (AG)')">Apagar</button>
+        </div>
+
+        <div class="delete-row">
+          <div class="delete-row-info">
+            <span class="delete-row-name">Formigas (ACO)</span>
+            <span class="delete-row-count" id="count-ants">{{ stats.by_mode.get('ants', 0) }} registros</span>
+          </div>
+          <button class="btn-delete" onclick="confirmDelete('ants', 'Formigas (ACO)')">Apagar</button>
+        </div>
+
+        <div class="delete-row">
+          <div class="delete-row-info">
+            <span class="delete-row-name">Pássaros (PSO)</span>
+            <span class="delete-row-count" id="count-birds">{{ stats.by_mode.get('birds', 0) }} registros</span>
+          </div>
+          <button class="btn-delete" onclick="confirmDelete('birds', 'Pássaros (PSO)')">Apagar</button>
+        </div>
+
+        <div class="delete-row">
+          <div class="delete-row-info">
+            <span class="delete-row-name">Linhagens Charles</span>
+            <span class="delete-row-count" id="count-charles">{{ stats.charles_lineages }} registros</span>
+          </div>
+          <button class="btn-delete" onclick="confirmDelete('charles', 'Linhagens Charles')">Apagar</button>
+        </div>
+
+        <div class="delete-row" style="border-color: #f5c6c4;">
+          <div class="delete-row-info">
+            <span class="delete-row-name">Tudo (todos os modos)</span>
+            <span class="delete-row-count" id="count-all">{{ stats.total_scores + stats.charles_lineages }} registros no total</span>
+          </div>
+          <button class="btn-delete btn-delete-all" onclick="confirmDelete('all', 'TODOS os dados do ranking')">Apagar tudo</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Modal de confirmação -->
+  <div class="modal-overlay" id="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-icon">&#9888;</div>
+      <div class="modal-title" id="modal-title">Confirmar exclusão</div>
+      <p class="modal-body" id="modal-body">Esta ação é irreversível. Deseja continuar?</p>
+      <div class="modal-actions">
+        <button class="btn-cancel" id="btn-cancel-modal">Cancelar</button>
+        <button class="btn-confirm-delete" id="btn-confirm-modal">Apagar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="admin-toast" id="admin-toast"></div>
+
+  <script>
+    let pendingMode = null;
+
+    function confirmDelete(mode, label) {
+      pendingMode = mode;
+      document.getElementById('modal-title').textContent = `Apagar ${label}`;
+      document.getElementById('modal-body').textContent =
+        `Todos os registros de "${label}" serão removidos permanentemente. Esta ação não pode ser desfeita.`;
+      document.getElementById('modal-overlay').classList.add('open');
+    }
+
+    document.getElementById('btn-cancel-modal').addEventListener('click', () => {
+      document.getElementById('modal-overlay').classList.remove('open');
+      pendingMode = null;
+    });
+
+    document.getElementById('btn-confirm-modal').addEventListener('click', async () => {
+      document.getElementById('modal-overlay').classList.remove('open');
+      if (!pendingMode) return;
+      await deleteScores(pendingMode);
+      pendingMode = null;
+    });
+
+    async function deleteScores(mode) {
+      try {
+        const res = await fetch('/api/admin/delete-scores', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mode }),
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          showToast(data.error || 'Erro ao apagar.', 'error');
+          return;
+        }
+        updateStats(data.stats);
+        showToast(`${data.deleted} registro(s) apagado(s) com sucesso.`, 'success');
+      } catch (_) {
+        showToast('Erro de conexão.', 'error');
+      }
+    }
+
+    function updateStats(s) {
+      document.getElementById('stat-total').textContent = s.total_scores;
+      document.getElementById('stat-players').textContent = s.total_players;
+      document.getElementById('stat-knapsack').textContent = s.by_mode.knapsack || 0;
+      document.getElementById('stat-ants').textContent = s.by_mode.ants || 0;
+      document.getElementById('stat-birds').textContent = s.by_mode.birds || 0;
+      document.getElementById('stat-charles').textContent = s.charles_lineages;
+      document.getElementById('count-knapsack').textContent = (s.by_mode.knapsack || 0) + ' registros';
+      document.getElementById('count-ants').textContent = (s.by_mode.ants || 0) + ' registros';
+      document.getElementById('count-birds').textContent = (s.by_mode.birds || 0) + ' registros';
+      document.getElementById('count-charles').textContent = s.charles_lineages + ' registros';
+      document.getElementById('count-all').textContent = (s.total_scores + s.charles_lineages) + ' registros no total';
+    }
+
+    document.getElementById('btn-logout').addEventListener('click', async () => {
+      await fetch('/api/admin/logout', { method: 'POST' });
+      localStorage.removeItem('player_name');
+      window.location.href = '/';
+    });
+
+    let toastTimer = null;
+    function showToast(msg, type = 'success') {
+      const t = document.getElementById('admin-toast');
+      t.textContent = msg;
+      t.className = `admin-toast ${type} show`;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 3500);
+    }
+  </script>
+</body>
+</html>

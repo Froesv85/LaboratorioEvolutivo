@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bando de Pássaros - Laboratório Evolutivo</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="ambient"></div>
+
+  <main class="shell game-shell">
+    <section class="hero-card game-hero">
+      <div class="hero-stage">
+        <div id="hero-badge" class="stage-badge">Modo 04 · Voo Sincronizado</div>
+        <h1 id="hero-title">Bando de Pássaros</h1>
+        <h2 id="hero-subtitle">Otimização por Enxame de Partículas</h2>
+        <p id="hero-lead" class="lead">Guie a revoada para encontrar a melhor corrente térmica. Ajuste o instinto coletivo e observe como o bando converge para o pico de altitude.</p>
+
+        <div class="stage-stats">
+          <div class="stage-stat">
+            <span class="stage-label" id="mission-label">Missão</span>
+            <strong id="mission-value">Encontrar a melhor térmica</strong>
+          </div>
+          <div class="stage-stat">
+            <span class="stage-label" id="metric-label">Térmicas</span>
+            <strong id="metric-value">{{ thermals|length }}</strong>
+          </div>
+          <div class="stage-stat">
+            <span class="stage-label" id="goal-label">Altitude máx.</span>
+            <strong id="goal-value">{{ thermals|map(attribute='height')|max }}</strong>
+          </div>
+        </div>
+      </div>
+      <div class="hero-copy">
+        <p class="eyebrow">Algoritmos Evolutivos</p>
+        <div class="hero-panel-note">
+          <span class="hero-panel-chip">PSO</span>
+          <span class="hero-panel-chip">Revoada</span>
+          <span class="hero-panel-chip">Térmicas</span>
+        </div>
+        <div class="hero-image mode-art">
+          <img id="mode-hero-image" src="{{ url_for('assets', filename='passaros.png') }}" alt="Bando de Pássaros: Voo Sincronizado">
+        </div>
+        <button id="back-btn" class="button ghost" title="Voltar para o laboratório">← Voltar</button>
+      </div>
+    </section>
+
+    <section class="workspace">
+      <aside class="panel registration">
+        <div id="player-display" class="player-display"></div>
+
+        <div class="badge-row">
+          <span class="badge">Térmicas: {{ thermals|length }}</span>
+          <span class="badge">PSO</span>
+        </div>
+
+        <h4>Ranking e Histórico</h4>
+        <div class="history-filters">
+          <label for="history-mode-filter">Modo</label>
+          <select id="history-mode-filter">
+            <option value="all">Todos</option>
+            <option value="knapsack">Mochila</option>
+            <option value="ants">Formigas</option>
+            <option value="birds" selected>Pássaros</option>
+          </select>
+
+          <label for="history-player-filter">Jogador</label>
+          <select id="history-player-filter">
+            <option value="">Todos</option>
+          </select>
+
+          <button id="history-clear-filter" class="button ghost" type="button">Limpar filtros</button>
+        </div>
+        <div id="leaderboard-root" class="ranking-grid">
+          <div class="ranking-group">
+            <h5>Mochila</h5>
+            <div id="leaderboard-knapsack" class="leaderboard">
+              <div class="empty-state">Carregando...</div>
+            </div>
+          </div>
+          <div class="ranking-group">
+            <h5>Formigas</h5>
+            <div id="leaderboard-ants" class="leaderboard">
+              <div class="empty-state">Carregando...</div>
+            </div>
+          </div>
+          <div class="ranking-group">
+            <h5>Pássaros</h5>
+            <div id="leaderboard-birds" class="leaderboard">
+              <div class="empty-state">Nenhuma revoada ainda.</div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <section class="panel controls">
+        <h3 id="controls-title">Parâmetros da Revoada</h3>
+
+        <div class="grid">
+          <label>Tamanho do bando
+            <input id="population-size" type="number" min="5" max="150" value="{{ default_flock_size }}">
+            <small class="param-hint">Mais pássaros = melhor exploração, mas score menor</small>
+          </label>
+          <label>Iterações
+            <input id="generations" type="number" min="1" max="500" value="{{ default_generations }}">
+            <small class="param-hint">Mais iterações = voo mais longo, custo maior</small>
+          </label>
+          <div id="mutation-field" class="mode-field knapsack-only hidden">
+            <label>Taxa de mutação
+            <input id="mutation-rate" type="range" min="0" max="0.5" step="0.01" value="{{ default_mutation }}">
+            <span id="mutation-value" class="mut-label">{{ '%.2f'|format(default_mutation) }}</span>
+            </label>
+          </div>
+          <div>
+            <label>Estratégia PSO
+              <select id="selection-model">
+                {% for option in selection_options %}
+                <option value="{{ option }}">{{ option }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <small id="strategy-hint" class="param-hint">Todos os pássaros compartilham e seguem a melhor posição global</small>
+          </div>
+        </div>
+
+        <div id="ant-settings" class="ant-settings hidden">
+          <!-- reservado para compatibilidade com app.js -->
+          <div class="ant-setting-card hidden">
+            <label for="ant-evaporation">Evaporação</label>
+            <input id="ant-evaporation" type="range" min="0.2" max="0.95" step="0.01" value="{{ default_evaporation }}">
+            <span id="ant-evaporation-value" class="mut-label">{{ '%.2f'|format(default_evaporation) }}</span>
+          </div>
+          <div class="ant-setting-card hidden">
+            <label for="ant-pheromone">Feromônio</label>
+            <input id="ant-pheromone" type="range" min="0.5" max="4" step="0.1" value="{{ default_pheromone }}">
+            <span id="ant-pheromone-value" class="mut-label">{{ '%.1f'|format(default_pheromone) }}</span>
+          </div>
+        </div>
+
+        <div id="bird-settings" class="ant-settings">
+          <div class="ant-setting-card">
+            <label for="bird-inertia">Inércia do voo (w)</label>
+            <input id="bird-inertia" type="range" min="0.30" max="0.95" step="0.01" value="{{ default_inertia }}">
+            <span id="bird-inertia-value" class="mut-label">{{ '%.2f'|format(default_inertia) }}</span>
+            <small class="param-hint">Alto = voo livre (exploração). Baixo = converge rápido (explotação). Ideal: 0.60–0.80</small>
+          </div>
+          <div class="ant-setting-card">
+            <label for="bird-social">Instinto coletivo (c₂)</label>
+            <input id="bird-social" type="range" min="0" max="1" step="0.05" value="{{ default_social_weight }}">
+            <span id="bird-social-value" class="mut-label">{{ '%.2f'|format(default_social_weight) }}</span>
+            <small class="param-hint">Alto = segue o bando. Baixo = voo mais independente. Ideal: 0.60–0.80</small>
+          </div>
+          <div class="ant-setting-card">
+            <label for="bird-cognitive">Memória individual (c₁)</label>
+            <input id="bird-cognitive" type="range" min="0" max="1" step="0.05" value="{{ default_cognitive_weight }}">
+            <span id="bird-cognitive-value" class="mut-label">{{ '%.2f'|format(default_cognitive_weight) }}</span>
+            <small class="param-hint">Alto = confia na melhor posição própria. Equilibre com c₂. Ideal: 0.60–0.80</small>
+          </div>
+          <div class="ant-setting-card">
+            <label for="bird-mutation">Perturbação de voo</label>
+            <input id="bird-mutation" type="range" min="0" max="0.5" step="0.01" value="{{ default_flight_mutation }}">
+            <span id="bird-mutation-value" class="mut-label">{{ '%.2f'|format(default_flight_mutation) }}</span>
+            <small class="param-hint">Ruído aleatório para escapar de armadilhas. 0 = sem perturbação. Ideal: 0.10–0.20</small>
+          </div>
+        </div>
+
+        <div class="score-guide">
+          <div class="score-guide-header">Como o score é calculado?</div>
+          <div class="score-guide-body">
+            <div class="score-formula-row">
+              <span class="formula-chip altitude">Altitude</span>
+              <span class="formula-op">×</span>
+              <span class="formula-chip quality">Qualidade</span>
+              <span class="formula-op">×</span>
+              <span class="formula-chip base">1000</span>
+              <span class="formula-op">+</span>
+              <span class="formula-chip bonus">Bônus</span>
+              <span class="formula-op">/</span>
+              <span class="formula-chip cost">Custo</span>
+            </div>
+            <ul class="score-rules">
+              <li><strong>Altitude:</strong> altura da corrente térmica encontrada (máx. 100m no Pico do Trovão)</li>
+              <li><strong>Qualidade:</strong> quão próximo do centro da melhor térmica (0–100%)</li>
+              <li><strong>Bônus:</strong> +500 pontos se o bando pousou no Pico do Trovão</li>
+              <li><strong>Custo:</strong> cresce com bando maior e mais iterações — use o mínimo necessário</li>
+            </ul>
+            <div class="score-tip">Dica: bando de 15–25, 30–50 iterações e convergência rápida maximiza o score.</div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="run-btn" class="button primary">Lançar revoada</button>
+          <button id="sound-btn" class="button ghost">Ativar som</button>
+        </div>
+
+        <div id="progress-wrap" class="progress-wrap hidden">
+          <div class="progress-label">Simulando voo...</div>
+          <div class="progress-bar"><span id="progress-bar"></span></div>
+        </div>
+
+        <canvas id="fitness-chart" width="840" height="220" class="hidden"></canvas>
+        <div class="ant-map-shell">
+          <canvas id="bird-map-canvas" width="840" height="260" class="ant-map"></canvas>
+        </div>
+      </section>
+
+      <section class="panel results">
+        <h3 id="results-title">Resultado da Revoada</h3>
+        <div id="summary" class="summary empty-state">Lance a revoada para ver a melhor corrente térmica.</div>
+
+        <div id="score-breakdown" class="score-breakdown hidden">
+          <div class="breakdown-row">
+            <span class="breakdown-label">Altitude alcançada</span>
+            <div class="breakdown-bar-wrap"><div id="bd-altitude-bar" class="breakdown-bar altitude-bar"></div></div>
+            <span id="bd-altitude" class="breakdown-val">–</span>
+          </div>
+          <div class="breakdown-row">
+            <span class="breakdown-label">Qualidade</span>
+            <div class="breakdown-bar-wrap"><div id="bd-quality-bar" class="breakdown-bar quality-bar"></div></div>
+            <span id="bd-quality" class="breakdown-val">–</span>
+          </div>
+          <div class="breakdown-row">
+            <span class="breakdown-label">Convergência</span>
+            <div class="breakdown-bar-wrap"><div id="bd-conv-bar" class="breakdown-bar conv-bar"></div></div>
+            <span id="bd-conv" class="breakdown-val">–</span>
+          </div>
+          <div class="breakdown-peak" id="bd-peak-bonus"></div>
+        </div>
+
+        <div class="result-columns">
+
+          <!-- Térmicas disponíveis -->
+          <div>
+            <h4 id="available-title">Térmicas disponíveis</h4>
+            <p class="section-concept">
+              Correntes de ar quente fixas no espaço de voo (50×50 km).
+              O PSO busca a de <strong>maior altitude</strong> — o bando
+              "sente" a temperatura e converge para o pico mais quente.
+            </p>
+            <div class="thermal-col-header">
+              <span>Térmica</span>
+              <span>Altitude</span>
+            </div>
+            <div id="available-items" class="table">
+              {% set max_h = thermals|map(attribute='height')|max %}
+              {% for zone in thermals|sort(attribute='height', reverse=True) %}
+              <div class="table-row thermal-card {% if loop.first %}thermal-best{% endif %}">
+                <div class="thermal-name-row">
+                  {% if loop.first %}<span class="thermal-target-badge">Objetivo</span>{% endif %}
+                  <span class="thermal-name">{{ zone['name'] }}</span>
+                  <span class="thermal-coords">{{ zone['x'] }},{{ zone['y'] }}</span>
+                </div>
+                <div class="thermal-bar-row">
+                  <div class="thermal-bar-track">
+                    <div class="thermal-bar-fill" style="width:{{ (zone['height'] / max_h * 100)|int }}%"></div>
+                  </div>
+                  <span class="thermal-alt-val">{{ zone['height'] }}m</span>
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+
+          <!-- Ranking após a revoada -->
+          <div>
+            <h4 id="selected-title">Ranking das térmicas</h4>
+            <p class="section-concept">
+              Após o voo, o PSO ordena as térmicas pela <strong>altitude real
+              calculada</strong> na posição onde o bando convergiu — não pela
+              altura nominal. Térmicas próximas somam influência (gaussiana).
+            </p>
+            <div id="ranking-legend" class="ranking-legend hidden">
+              <span class="rl-chip rl-pos">Pos.</span>
+              <span class="rl-chip rl-name">Térmica</span>
+              <span class="rl-chip rl-alt">Alt. real</span>
+            </div>
+            <div id="selected-items" class="table empty-state">Lance a revoada para ver o ranking.</div>
+          </div>
+
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <div id="modal-overlay" class="modal-overlay hidden"></div>
+  <div id="score-modal" class="modal hidden">
+    <div class="modal-content">
+      <button id="modal-close" class="modal-close">&times;</button>
+      <h2 id="modal-title">Detalhes do Score</h2>
+
+      <div class="modal-body">
+        <div class="modal-section">
+          <h3>Resultado</h3>
+          <div class="modal-grid">
+            <div class="modal-item">
+              <span class="modal-label">Jogador</span>
+              <span id="modal-player" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Score</span>
+              <span id="modal-score" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Fitness</span>
+              <span id="modal-fitness" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Peso/Capacidade</span>
+              <span id="modal-weight" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Tempo</span>
+              <span id="modal-time" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Data</span>
+              <span id="modal-date" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Modo</span>
+              <span id="modal-mode" class="modal-value">-</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-section">
+          <h3>Parâmetros</h3>
+          <div class="modal-grid">
+            <div class="modal-item">
+              <span class="modal-label">Bando / Pop.</span>
+              <span id="modal-population" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Iterações</span>
+              <span id="modal-generations" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Mutação de voo</span>
+              <span id="modal-mutation" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Estratégia</span>
+              <span id="modal-selection" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Instinto coletivo</span>
+              <span id="modal-evaporation" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">c₂ (social)</span>
+              <span id="modal-pheromone" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Custo Computacional</span>
+              <span id="modal-cost" class="modal-value">-</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-section">
+          <h3>Térmicas visitadas</h3>
+          <div id="modal-items" class="modal-items">-</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.PAGE_MODE = 'birds';
+    window.APP_STATE = {
+      capacity: {{ capacity }},
+      items: {{ items | tojson }},
+      antNodes: {{ ant_nodes | tojson }},
+      thermals: {{ thermals | tojson }},
+      defaultEvaporation: {{ default_evaporation }},
+      defaultPheromone: {{ default_pheromone }},
+      defaultFlockSize: {{ default_flock_size }},
+      defaultSocialWeight: {{ default_social_weight }},
+      defaultCognitiveWeight: {{ default_cognitive_weight }},
+      defaultFlightMutation: {{ default_flight_mutation }},
+      defaultInertia: {{ default_inertia }},
+    };
+  </script>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

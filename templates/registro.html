@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Laboratório Evolutivo - Entrar</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    .registro-shell {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .registro-card {
+      background: var(--panel);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      padding: 48px 52px;
+      max-width: 460px;
+      width: 100%;
+      text-align: center;
+    }
+    .registro-logo {
+      width: 88px;
+      height: 88px;
+      border-radius: 16px;
+      object-fit: cover;
+      margin-bottom: 24px;
+    }
+    .registro-eyebrow {
+      font-family: "Segoe UI", sans-serif;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin: 0 0 8px;
+    }
+    .registro-title {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--text-strong);
+      margin: 0 0 6px;
+    }
+    .registro-subtitle {
+      font-family: "Segoe UI", sans-serif;
+      font-size: 0.95rem;
+      color: var(--muted);
+      margin: 0 0 36px;
+    }
+    .registro-form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      text-align: left;
+    }
+    .registro-form label {
+      font-family: "Segoe UI", sans-serif;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-soft);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .registro-form input[type="text"] {
+      width: 100%;
+      padding: 13px 16px;
+      border: 1.5px solid var(--line);
+      border-radius: 10px;
+      background: #fff8ef;
+      font-family: Georgia, serif;
+      font-size: 1.05rem;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .registro-form input[type="text"]:focus {
+      border-color: var(--accent);
+    }
+    .registro-submit {
+      margin-top: 8px;
+      width: 100%;
+      padding: 14px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-family: "Segoe UI", sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .registro-submit:hover {
+      background: var(--accent-2);
+    }
+    .registro-submit:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    .registro-error {
+      font-family: "Segoe UI", sans-serif;
+      font-size: 0.85rem;
+      color: #b94a48;
+      background: #fdecea;
+      border-radius: 8px;
+      padding: 10px 14px;
+      display: none;
+    }
+    .registro-hint {
+      font-family: "Segoe UI", sans-serif;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 18px;
+    }
+    .registro-password-group {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .registro-password-group.visible {
+      display: flex;
+    }
+    .registro-form input[type="password"] {
+      width: 100%;
+      padding: 13px 16px;
+      border: 1.5px solid var(--accent);
+      border-radius: 10px;
+      background: #fff8ef;
+      font-family: Georgia, serif;
+      font-size: 1.05rem;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .registro-form input[type="password"]:focus {
+      border-color: var(--accent-2);
+    }
+    .admin-badge {
+      display: inline-block;
+      font-family: "Segoe UI", sans-serif;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #fff;
+      background: #b94a48;
+      border-radius: 6px;
+      padding: 3px 10px;
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient"></div>
+
+  <div class="registro-shell">
+    <div class="registro-card">
+      <img src="{{ url_for('assets', filename='capa.png') }}" alt="Laboratório Evolutivo" class="registro-logo"
+           onerror="this.style.display='none'">
+
+      <p class="registro-eyebrow">Algoritmos Evolutivos</p>
+      <h1 class="registro-title">Laboratório Evolutivo</h1>
+      <p class="registro-subtitle">Quatro modos de Darwin — informe seu nome para começar</p>
+
+      <form class="registro-form" id="registro-form" autocomplete="off">
+        <label for="nome-jogador">Seu nome</label>
+        <input
+          id="nome-jogador"
+          type="text"
+          placeholder="Digite seu nome de jogador"
+          maxlength="40"
+          autofocus
+        >
+        <div class="registro-password-group" id="password-group">
+          <div class="admin-badge">Acesso Administrador</div>
+          <label for="admin-senha">Senha</label>
+          <input
+            id="admin-senha"
+            type="password"
+            placeholder="Senha do administrador"
+            maxlength="80"
+          >
+        </div>
+        <div class="registro-error" id="registro-error"></div>
+        <button type="submit" class="registro-submit" id="registro-submit">Entrar no laboratório</button>
+      </form>
+
+      <p class="registro-hint">Você pode voltar aqui a qualquer momento para trocar de jogador.</p>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('registro-form');
+    const input = document.getElementById('nome-jogador');
+    const passwordGroup = document.getElementById('password-group');
+    const passwordInput = document.getElementById('admin-senha');
+    const submitBtn = document.getElementById('registro-submit');
+    const errorDiv = document.getElementById('registro-error');
+
+    const ADMIN_USER = 'froes.admin';
+
+    const saved = localStorage.getItem('player_name');
+    if (saved) {
+      input.value = saved;
+      if (saved.toLowerCase() === ADMIN_USER) {
+        passwordGroup.classList.add('visible');
+      }
+    }
+
+    input.addEventListener('input', () => {
+      const isAdmin = input.value.trim().toLowerCase() === ADMIN_USER;
+      passwordGroup.classList.toggle('visible', isAdmin);
+      if (isAdmin) {
+        passwordInput.focus();
+      } else {
+        passwordInput.value = '';
+      }
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = input.value.trim();
+      if (!name) {
+        showError('Informe seu nome para continuar.');
+        return;
+      }
+
+      const isAdmin = name.toLowerCase() === ADMIN_USER;
+      const password = isAdmin ? passwordInput.value.trim() : '';
+      if (isAdmin && !password) {
+        showError('Informe a senha do administrador.');
+        passwordInput.focus();
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Entrando…';
+      errorDiv.style.display = 'none';
+
+      try {
+        const body = isAdmin ? { name, password } : { name };
+        const res = await fetch('/api/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          showError(data.error || 'Erro ao cadastrar. Tente novamente.');
+          return;
+        }
+        localStorage.setItem('player_name', data.player_name);
+        window.location.href = data.redirect || '/inicio';
+      } catch (_) {
+        showError('Erro de conexão. Verifique sua rede e tente novamente.');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Entrar no laboratório';
+      }
+    });
+
+    function showError(msg) {
+      errorDiv.textContent = msg;
+      errorDiv.style.display = 'block';
+    }
+  </script>
+</body>
+</html>

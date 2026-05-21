@@ -1,0 +1,19 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Banco de dados local (cada ambiente tem o seu)
+*.db
+
+# Arquivo de servidor LAN (não precisa no Hostinger)
+serve.py
+
+# Deploy archives
+*.zip

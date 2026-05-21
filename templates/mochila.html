@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Problema da Mochila - Laboratório Evolutivo</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="ambient"></div>
+
+  <main class="shell game-shell">
+    <section class="hero-card game-hero">
+      <div class="hero-stage">
+        <div id="hero-badge" class="stage-badge">Modo 01 · Laboratório Evolutivo</div>
+        <h1 id="hero-title">Problema da Mochila</h1>
+        <h2 id="hero-subtitle">Seleção de carga otimizada</h2>
+        <p id="hero-lead" class="lead">Cadastre o jogador, ajuste a heurística e tente evoluir a melhor seleção de itens para a mochila.</p>
+
+        <div class="stage-stats">
+          <div class="stage-stat">
+            <span class="stage-label" id="mission-label">Missão</span>
+            <strong id="mission-value">Escolher a melhor carga</strong>
+          </div>
+          <div class="stage-stat">
+            <span class="stage-label" id="metric-label">Capacidade</span>
+            <strong id="metric-value">{{ capacity }}</strong>
+          </div>
+          <div class="stage-stat">
+            <span class="stage-label" id="goal-label">Itens</span>
+            <strong id="goal-value">{{ items|length }}</strong>
+          </div>
+        </div>
+      </div>
+      <div class="hero-copy">
+        <p class="eyebrow">Algoritmos Genéticos</p>
+        <div class="hero-panel-note">
+          <span class="hero-panel-chip">Run</span>
+          <span class="hero-panel-chip">Strategy</span>
+          <span class="hero-panel-chip">Score</span>
+        </div>
+        <div class="hero-image mode-art">
+          <img id="mode-hero-image" src="{{ url_for('assets', filename='mochila.png') }}" alt="Problema da Mochila">
+        </div>
+        <button id="back-btn" class="button ghost" title="Voltar para o laboratório">← Voltar</button>
+      </div>
+    </section>
+
+    <section class="workspace">
+      <aside class="panel registration">
+        <div id="player-display" class="player-display"></div>
+
+        <div class="badge-row">
+          <span class="badge">Capacidade: {{ capacity }}</span>
+          <span class="badge">Itens: {{ items|length }}</span>
+        </div>
+
+        <h4>Ranking e Histórico</h4>
+        <div class="history-filters">
+          <label for="history-mode-filter">Modo</label>
+          <select id="history-mode-filter">
+            <option value="all">Todos</option>
+            <option value="knapsack">Mochila</option>
+            <option value="ants">Formigas</option>
+          </select>
+
+          <label for="history-player-filter">Jogador</label>
+          <select id="history-player-filter">
+            <option value="">Todos</option>
+          </select>
+
+          <button id="history-clear-filter" class="button ghost" type="button">Limpar filtros</button>
+        </div>
+        <div id="leaderboard-root" class="ranking-grid">
+          <div class="ranking-group">
+            <h5>Mochila</h5>
+            <div id="leaderboard-knapsack" class="leaderboard">
+              {% set knapsack_count = namespace(total=0) %}
+              {% for row in leaderboard %}
+              {% if row['game_mode'] != 'ants' %}
+              {% set knapsack_count.total = knapsack_count.total + 1 %}
+              <div class="rank-row" data-score-id="{{ row['id'] }}" style="cursor: pointer;">
+                <span>{{ row['player_name'] }} <em>Mochila</em></span>
+                <strong>{{ row['score'] }}</strong>
+              </div>
+              {% endif %}
+              {% endfor %}
+              {% if knapsack_count.total == 0 %}
+              <div class="empty-state">Nenhum score de mochila ainda.</div>
+              {% endif %}
+            </div>
+          </div>
+          <div class="ranking-group">
+            <h5>Formigas</h5>
+            <div id="leaderboard-ants" class="leaderboard">
+              {% set ant_count = namespace(total=0) %}
+              {% for row in leaderboard %}
+              {% if row['game_mode'] == 'ants' %}
+              {% set ant_count.total = ant_count.total + 1 %}
+              <div class="rank-row" data-score-id="{{ row['id'] }}" style="cursor: pointer;">
+                <span>{{ row['player_name'] }} <em>Formigas</em></span>
+                <strong>{{ row['score'] }}</strong>
+              </div>
+              {% endif %}
+              {% endfor %}
+              {% if ant_count.total == 0 %}
+              <div class="empty-state">Nenhum score de formigas ainda.</div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <section class="panel controls">
+        <h3 id="controls-title">Parâmetros do AG</h3>
+        <div class="grid">
+          <label>População
+            <input id="population-size" type="number" min="2" max="500" value="{{ default_population }}">
+            <small class="param-hint">Cromossomos por geração — mais indivíduos = melhor exploração do espaço de soluções</small>
+          </label>
+          <label>Gerações
+            <input id="generations" type="number" min="1" max="1000" value="{{ default_generations }}">
+            <small class="param-hint">Ciclos evolutivos — mais gerações = solução mais refinada, porém custo maior</small>
+          </label>
+          <div id="mutation-field" class="mode-field knapsack-only">
+            <label>Taxa de mutação
+            <input id="mutation-rate" type="range" min="0" max="0.5" step="0.01" value="{{ default_mutation }}">
+            <span id="mutation-value" class="mut-label">{{ '%.2f'|format(default_mutation) }}</span>
+            </label>
+            <small class="param-hint">Chance de virar um gene — alto = diversidade, baixo = convergência. Ideal: 0.05–0.15</small>
+          </div>
+          <div>
+            <label>Seleção
+              <select id="selection-model">
+                {% for option in selection_options %}
+                <option value="{{ option }}">{{ option }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <small id="strategy-hint" class="param-hint">Roleta: probabilidade proporcional ao fitness de cada cromossomo</small>
+          </div>
+        </div>
+
+        <div class="score-guide score-guide-knapsack">
+          <div class="score-guide-header">Como o score é calculado?</div>
+          <div class="score-guide-body">
+            <div class="score-formula-row">
+              <span class="formula-chip kn-fitness">Fitness × 1000</span>
+              <span class="formula-op">+</span>
+              <span class="formula-chip kn-bonus">Bônus</span>
+              <span class="formula-op">/</span>
+              <span class="formula-chip cost">Custo</span>
+            </div>
+            <ul class="score-rules">
+              <li><strong>Fitness:</strong> valor total dos itens selecionados que cabem na mochila ({{ capacity }}kg)</li>
+              <li><strong>Bônus:</strong> +250 pontos se o peso exato for igual à capacidade — use a mochila ao limite!</li>
+              <li><strong>Custo:</strong> população × gerações × itens — escolha o mínimo eficiente</li>
+            </ul>
+            <div class="score-tip">Dica: população 15–25, gerações 30–60 e mutação 0.10 costumam maximizar o score.</div>
+          </div>
+        </div>
+
+        <div id="ant-settings" class="ant-settings hidden">
+          <div class="ant-setting-card">
+            <label for="ant-evaporation">Evaporação</label>
+            <input id="ant-evaporation" type="range" min="0.2" max="0.95" step="0.01" value="{{ default_evaporation }}">
+            <span id="ant-evaporation-value" class="mut-label">{{ '%.2f'|format(default_evaporation) }}</span>
+          </div>
+          <div class="ant-setting-card">
+            <label for="ant-pheromone">Intensidade de feromônio</label>
+            <input id="ant-pheromone" type="range" min="0.5" max="4" step="0.1" value="{{ default_pheromone }}">
+            <span id="ant-pheromone-value" class="mut-label">{{ '%.1f'|format(default_pheromone) }}</span>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="run-btn" class="button primary">Iniciar heurística AG</button>
+          <button id="sound-btn" class="button ghost">Ativar som</button>
+        </div>
+
+        <div id="progress-wrap" class="progress-wrap hidden">
+          <div class="progress-label">Evoluindo solução...</div>
+          <div class="progress-bar"><span id="progress-bar"></span></div>
+        </div>
+
+        <canvas id="fitness-chart" width="840" height="260"></canvas>
+        <div class="ant-map-shell">
+          <canvas id="ant-map-canvas" width="840" height="260" class="ant-map hidden"></canvas>
+          <div id="ant-map-legend" class="ant-map-legend hidden">
+            <span><i class="legend-node"></i> Nó da colônia</span>
+            <span><i class="legend-route"></i> Trilha dominante</span>
+            <span><i class="legend-home"></i> Base</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel results">
+        <h3 id="results-title">Resultado</h3>
+        <div id="summary" class="summary empty-state">Execute o AG para ver o melhor cromossomo.</div>
+
+        <div class="result-columns">
+
+          <!-- Itens disponíveis -->
+          <div>
+            <h4 id="available-title">Itens disponíveis</h4>
+            <p class="section-concept section-concept-knapsack">
+              O AG resolve o <strong>Problema da Mochila 0/1</strong>:
+              selecionar itens para maximizar o <strong>valor total</strong>
+              sem exceder {{ capacity }}kg de capacidade.
+              Cada cromossomo é uma sequência binária — 1 = item incluso.
+            </p>
+            <div class="item-col-header">
+              <span>Item</span>
+              <span>Peso</span>
+              <span>Valor</span>
+            </div>
+            <div id="available-items" class="table">
+              {% for item in items %}
+              <div class="table-row item-knapsack-card">
+                <span class="item-name">{{ item['name'] }}</span>
+                <span class="item-weight-badge">{{ item['weight'] }}kg</span>
+                <span class="item-value-badge">{{ item['value'] }}</span>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+
+          <!-- Itens escolhidos -->
+          <div>
+            <h4 id="selected-title">Itens escolhidos</h4>
+            <p class="section-concept section-concept-knapsack">
+              Itens selecionados pelo melhor cromossomo da última execução.
+              A barra de capacidade mostra o aproveitamento da mochila —
+              encher exatamente os {{ capacity }}kg dá <strong>+250 de bônus</strong>.
+            </p>
+            <div id="selected-items" class="table empty-state">Execute o AG para ver os itens selecionados.</div>
+          </div>
+
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <div id="modal-overlay" class="modal-overlay hidden"></div>
+  <div id="score-modal" class="modal hidden">
+    <div class="modal-content">
+      <button id="modal-close" class="modal-close">&times;</button>
+      <h2 id="modal-title">Detalhes do Score</h2>
+
+      <div class="modal-body">
+        <div class="modal-section">
+          <h3>Resultado</h3>
+          <div class="modal-grid">
+            <div class="modal-item">
+              <span class="modal-label">Jogador</span>
+              <span id="modal-player" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Score</span>
+              <span id="modal-score" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Fitness</span>
+              <span id="modal-fitness" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Peso/Capacidade</span>
+              <span id="modal-weight" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Tempo</span>
+              <span id="modal-time" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Data</span>
+              <span id="modal-date" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Modo</span>
+              <span id="modal-mode" class="modal-value">-</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-section">
+          <h3>Parâmetros do AG</h3>
+          <div class="modal-grid">
+            <div class="modal-item">
+              <span class="modal-label">População</span>
+              <span id="modal-population" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Gerações</span>
+              <span id="modal-generations" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Taxa de Mutação</span>
+              <span id="modal-mutation" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Seleção</span>
+              <span id="modal-selection" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Evaporação</span>
+              <span id="modal-evaporation" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Feromônio</span>
+              <span id="modal-pheromone" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Custo Computacional</span>
+              <span id="modal-cost" class="modal-value">-</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-section">
+          <h3>Itens Selecionados</h3>
+          <div id="modal-items" class="modal-items">-</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.PAGE_MODE = 'knapsack';
+    window.APP_STATE = {
+      capacity: {{ capacity }},
+      items: {{ items | tojson }},
+      antNodes: {{ ant_nodes | tojson }},
+      defaultEvaporation: {{ default_evaporation }},
+      defaultPheromone: {{ default_pheromone }},
+    };
+  </script>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

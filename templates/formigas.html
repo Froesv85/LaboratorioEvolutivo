@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Problema das Formigas - Laboratório Evolutivo</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="ambient"></div>
+
+  <main class="shell game-shell">
+    <section class="hero-card game-hero">
+      <div class="hero-stage">
+        <div id="hero-badge" class="stage-badge">Modo 03 · Colônia em Expansão</div>
+        <h1 id="hero-title">Problema das Formigas</h1>
+        <h2 id="hero-subtitle">A trilha da colônia</h2>
+        <p id="hero-lead" class="lead">Direcione a busca da colônia de formigas para encontrar a rota mais curta entre pontos estratégicos.</p>
+
+        <div class="stage-stats">
+          <div class="stage-stat">
+            <span class="stage-label" id="mission-label">Missão</span>
+            <strong id="mission-value">Encontrar a menor trilha</strong>
+          </div>
+          <div class="stage-stat">
+            <span class="stage-label" id="metric-label">Cidades</span>
+            <strong id="metric-value">{{ ant_nodes|length }}</strong>
+          </div>
+          <div class="stage-stat">
+            <span class="stage-label" id="goal-label">Objetivo</span>
+            <strong id="goal-value">{{ ant_nodes|length }}</strong>
+          </div>
+        </div>
+      </div>
+      <div class="hero-copy">
+        <p class="eyebrow">Algoritmos Genéticos</p>
+        <div class="hero-panel-note">
+          <span class="hero-panel-chip">Run</span>
+          <span class="hero-panel-chip">Strategy</span>
+          <span class="hero-panel-chip">Score</span>
+        </div>
+        <div class="hero-image mode-art">
+          <img id="mode-hero-image" src="{{ url_for('assets', filename='formigas.png') }}" alt="Problema das Formigas">
+        </div>
+        <button id="back-btn" class="button ghost" title="Voltar para o laboratório">← Voltar</button>
+      </div>
+    </section>
+
+    <section class="workspace">
+      <aside class="panel registration">
+        <div id="player-display" class="player-display"></div>
+
+        <div class="badge-row">
+          <span class="badge">Cidades: {{ ant_nodes|length }}</span>
+          <span class="badge">Rotas: 1</span>
+        </div>
+
+        <h4>Ranking e Histórico</h4>
+        <div class="history-filters">
+          <label for="history-mode-filter">Modo</label>
+          <select id="history-mode-filter">
+            <option value="all">Todos</option>
+            <option value="knapsack">Mochila</option>
+            <option value="ants">Formigas</option>
+          </select>
+
+          <label for="history-player-filter">Jogador</label>
+          <select id="history-player-filter">
+            <option value="">Todos</option>
+          </select>
+
+          <button id="history-clear-filter" class="button ghost" type="button">Limpar filtros</button>
+        </div>
+        <div id="leaderboard-root" class="ranking-grid">
+          <div class="ranking-group">
+            <h5>Mochila</h5>
+            <div id="leaderboard-knapsack" class="leaderboard">
+              {% set knapsack_count = namespace(total=0) %}
+              {% for row in leaderboard %}
+              {% if row['game_mode'] != 'ants' %}
+              {% set knapsack_count.total = knapsack_count.total + 1 %}
+              <div class="rank-row" data-score-id="{{ row['id'] }}" style="cursor: pointer;">
+                <span>{{ row['player_name'] }} <em>Mochila</em></span>
+                <strong>{{ row['score'] }}</strong>
+              </div>
+              {% endif %}
+              {% endfor %}
+              {% if knapsack_count.total == 0 %}
+              <div class="empty-state">Nenhum score de mochila ainda.</div>
+              {% endif %}
+            </div>
+          </div>
+          <div class="ranking-group">
+            <h5>Formigas</h5>
+            <div id="leaderboard-ants" class="leaderboard">
+              {% set ant_count = namespace(total=0) %}
+              {% for row in leaderboard %}
+              {% if row['game_mode'] == 'ants' %}
+              {% set ant_count.total = ant_count.total + 1 %}
+              <div class="rank-row" data-score-id="{{ row['id'] }}" style="cursor: pointer;">
+                <span>{{ row['player_name'] }} <em>Formigas</em></span>
+                <strong>{{ row['score'] }}</strong>
+              </div>
+              {% endif %}
+              {% endfor %}
+              {% if ant_count.total == 0 %}
+              <div class="empty-state">Nenhum score de formigas ainda.</div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <section class="panel controls">
+        <h3 id="controls-title">Parâmetros da Colônia</h3>
+
+        <div class="grid">
+          <label>População
+            <input id="population-size" type="number" min="2" max="500" value="{{ default_population }}">
+            <small class="param-hint">Formigas por geração — mais formigas = melhor cobertura, custo maior</small>
+          </label>
+          <label>Gerações
+            <input id="generations" type="number" min="1" max="1000" value="{{ default_generations }}">
+            <small class="param-hint">Rodadas de deposição de feromônio — mais gerações = trilhas mais refinadas</small>
+          </label>
+          <div id="mutation-field" class="mode-field knapsack-only hidden">
+            <label>Taxa de mutação
+            <input id="mutation-rate" type="range" min="0" max="0.5" step="0.01" value="{{ default_mutation }}">
+            <span id="mutation-value" class="mut-label">{{ '%.2f'|format(default_mutation) }}</span>
+            </label>
+          </div>
+          <div>
+            <label>Seleção
+              <select id="selection-model">
+                {% for option in selection_options %}
+                <option value="{{ option }}">{{ option }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <small id="strategy-hint" class="param-hint">α=1.0, β=3.0 — peso equilibrado entre trilha e distância</small>
+          </div>
+        </div>
+
+        <div id="ant-settings" class="ant-settings">
+          <div class="ant-setting-card">
+            <label for="ant-evaporation">Evaporação do feromônio</label>
+            <input id="ant-evaporation" type="range" min="0.2" max="0.95" step="0.01" value="{{ default_evaporation }}">
+            <span id="ant-evaporation-value" class="mut-label">{{ '%.2f'|format(default_evaporation) }}</span>
+            <small class="param-hint">Alto = trilhas somem rápido, mais exploração. Baixo = trilhas persistem. Ideal: 0.35–0.55</small>
+          </div>
+          <div class="ant-setting-card">
+            <label for="ant-pheromone">Intensidade do feromônio (Q)</label>
+            <input id="ant-pheromone" type="range" min="0.5" max="4" step="0.1" value="{{ default_pheromone }}">
+            <span id="ant-pheromone-value" class="mut-label">{{ '%.1f'|format(default_pheromone) }}</span>
+            <small class="param-hint">Quantidade depositada em cada trilha percorrida. Alto = boas rotas dominam mais rápido. Ideal: 1.5–2.5</small>
+          </div>
+        </div>
+
+        <div class="score-guide score-guide-ants">
+          <div class="score-guide-header">Como o score é calculado?</div>
+          <div class="score-guide-body">
+            <div class="score-formula-row">
+              <span class="formula-chip ants-fitness">Fitness</span>
+              <span class="formula-op">=</span>
+              <span class="formula-chip ants-base">10.000</span>
+              <span class="formula-op">/</span>
+              <span class="formula-chip ants-dist">Distância</span>
+              <span class="formula-op">→</span>
+              <span class="formula-chip ants-score">Score</span>
+              <span class="formula-op">/</span>
+              <span class="formula-chip cost">Custo</span>
+            </div>
+            <ul class="score-rules">
+              <li><strong>Distância:</strong> soma dos trechos na melhor rota encontrada — quanto menor, melhor</li>
+              <li><strong>Fitness:</strong> calculado como 10.000 ÷ distância — rotas curtas geram fitness alto</li>
+              <li><strong>Custo:</strong> população × gerações × nós — use o mínimo eficiente</li>
+              <li><strong>Bônus:</strong> não há bônus fixo — quanto mais curta a rota, maior o score</li>
+            </ul>
+            <div class="score-tip">Dica: população 15–25, gerações 30–60 e evaporação 0.40 costumam maximizar o score.</div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="run-btn" class="button primary">Explorar colônia</button>
+          <button id="sound-btn" class="button ghost">Ativar som</button>
+        </div>
+
+        <div id="progress-wrap" class="progress-wrap hidden">
+          <div class="progress-label">Evoluindo solução...</div>
+          <div class="progress-bar"><span id="progress-bar"></span></div>
+        </div>
+
+        <canvas id="fitness-chart" width="840" height="260" class="hidden"></canvas>
+        <div class="ant-map-shell">
+          <canvas id="ant-map-canvas" width="840" height="260" class="ant-map"></canvas>
+          <div id="ant-map-legend" class="ant-map-legend">
+            <span><i class="legend-node"></i> Nó da colônia</span>
+            <span><i class="legend-route"></i> Trilha dominante</span>
+            <span><i class="legend-home"></i> Base</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel results">
+        <h3 id="results-title">Resultado da Colônia</h3>
+        <div id="summary" class="summary empty-state">Execute a colônia para ver a melhor rota.</div>
+
+        <div class="result-columns">
+
+          <!-- Cidades disponíveis -->
+          <div>
+            <h4 id="available-title">Pontos da colônia</h4>
+            <p class="section-concept section-concept-ants">
+              O ACO resolve o <strong>Problema do Caixeiro Viajante (TSP)</strong>:
+              partir do Formigueiro, visitar todos os pontos e retornar pelo
+              caminho mais curto. As formigas depositam feromônio nas trilhas —
+              rotas melhores atraem mais formigas nas próximas rodadas.
+            </p>
+            <div class="node-col-header">
+              <span>Ponto</span>
+              <span>Posição (x, y)</span>
+            </div>
+            <div id="available-items" class="table">
+              {% for node in ant_nodes %}
+              <div class="table-row node-card {% if node['name'] == 'Formigueiro' %}node-home{% endif %}">
+                <div class="node-name-row">
+                  {% if node['name'] == 'Formigueiro' %}
+                  <span class="node-home-badge">Base</span>
+                  {% endif %}
+                  <span class="node-name">{{ node['name'] }}</span>
+                </div>
+                <span class="node-coords">({{ node['x'] }}, {{ node['y'] }})</span>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+
+          <!-- Rota encontrada -->
+          <div>
+            <h4 id="selected-title">Rota encontrada</h4>
+            <p class="section-concept section-concept-ants">
+              Sequência de trechos da melhor rota descoberta pela colônia.
+              Cada trecho mostra <strong>de → para</strong> e a distância
+              euclidiana percorrida. A rota sempre retorna ao Formigueiro.
+            </p>
+            <div id="route-legend" class="ranking-legend hidden">
+              <span class="rl-chip" style="background:rgba(60,180,100,0.2);color:#5dc485;">Trecho</span>
+              <span class="rl-chip" style="background:rgba(60,180,100,0.2);color:#5dc485;">Distância</span>
+            </div>
+            <div id="selected-items" class="table empty-state">Execute a colônia para ver a rota.</div>
+          </div>
+
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <div id="modal-overlay" class="modal-overlay hidden"></div>
+  <div id="score-modal" class="modal hidden">
+    <div class="modal-content">
+      <button id="modal-close" class="modal-close">&times;</button>
+      <h2 id="modal-title">Detalhes do Score</h2>
+
+      <div class="modal-body">
+        <div class="modal-section">
+          <h3>Resultado</h3>
+          <div class="modal-grid">
+            <div class="modal-item">
+              <span class="modal-label">Jogador</span>
+              <span id="modal-player" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Score</span>
+              <span id="modal-score" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Fitness</span>
+              <span id="modal-fitness" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Peso/Capacidade</span>
+              <span id="modal-weight" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Tempo</span>
+              <span id="modal-time" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Data</span>
+              <span id="modal-date" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Modo</span>
+              <span id="modal-mode" class="modal-value">-</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-section">
+          <h3>Parâmetros do AG</h3>
+          <div class="modal-grid">
+            <div class="modal-item">
+              <span class="modal-label">População</span>
+              <span id="modal-population" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Gerações</span>
+              <span id="modal-generations" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Taxa de Mutação</span>
+              <span id="modal-mutation" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Seleção</span>
+              <span id="modal-selection" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Evaporação</span>
+              <span id="modal-evaporation" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Feromônio</span>
+              <span id="modal-pheromone" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Custo Computacional</span>
+              <span id="modal-cost" class="modal-value">-</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-section">
+          <h3>Itens Selecionados</h3>
+          <div id="modal-items" class="modal-items">-</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.PAGE_MODE = 'ants';
+    window.APP_STATE = {
+      capacity: {{ capacity }},
+      items: {{ items | tojson }},
+      antNodes: {{ ant_nodes | tojson }},
+      defaultEvaporation: {{ default_evaporation }},
+      defaultPheromone: {{ default_pheromone }},
+    };
+  </script>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

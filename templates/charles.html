@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Charles Darwin - Evolução Natural</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="charles-mode">
+  <div class="ambient"></div>
+  <main class="shell">
+
+    <!-- ── Hero ──────────────────────────────────────────── -->
+    <section class="hero-card game-hero charles-hero">
+      <div class="hero-stage">
+        <div class="stage-badge">Modo 02 · Seleção Natural</div>
+        <h1>Charles Darwin</h1>
+        <h2>Evolução Natural</h2>
+        <p class="lead">
+          Escolha o bioma, ajuste a pressão ambiental e proteja indivíduos para guiar a linhagem até o equilíbrio adaptativo.
+        </p>
+        <div class="stage-stats">
+          <div class="stage-stat">
+            <span class="stage-label">Geração</span>
+            <strong id="charles-generation">01</strong>
+          </div>
+          <div class="stage-stat">
+            <span class="stage-label">Melhor adaptação</span>
+            <strong id="charles-best">0%</strong>
+          </div>
+          <div class="stage-stat">
+            <span class="stage-label">Sobreviventes</span>
+            <strong id="charles-survivors">08</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-copy">
+        <p class="eyebrow">Seleção natural</p>
+        <h1>Dirija a evolução</h1>
+        <h2>Proteja, selecione e observe</h2>
+        <p class="lead">
+          Cada indivíduo tem velocidade, camuflagem e resistência. Clique em até dois cartões para protegê-los antes de avançar a geração.
+          As barras ficam verdes quando o trait está próximo do alvo do bioma.
+        </p>
+        <div class="hero-panel-note">
+          <span class="hero-panel-chip">Survival</span>
+          <span class="hero-panel-chip">Mutação</span>
+          <span class="hero-panel-chip">Ambiente</span>
+        </div>
+        <div class="hero-image mode-art">
+          <img src="{{ url_for('assets', filename='charles.png') }}" alt="Charles Darwin: Evolução Natural"
+               onerror="this.parentElement.classList.add('no-image')">
+        </div>
+        <div class="actions">
+          <a class="button ghost" href="{{ url_for('inicio') }}">← Voltar ao laboratório</a>
+          <button id="charles-reset-top" class="button primary" type="button">Reiniciar laboratório</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Workspace ──────────────────────────────────────── -->
+    <section class="workspace charles-workspace">
+
+      <!-- Painel esquerdo: Ambiente -->
+      <aside class="panel registration charles-panel">
+
+        <div id="charles-player-display" class="player-display"></div>
+
+        <h3>Ambiente</h3>
+
+        <label for="ecosystem-select">Bioma</label>
+        <select id="ecosystem-select">
+          <option value="savana">Savana quente</option>
+          <option value="floresta">Floresta densa</option>
+          <option value="gelo">Planície gelada</option>
+          <option value="vulcao">Campo vulcânico</option>
+        </select>
+
+        <div id="ecosystem-description" class="empty-state charles-note"></div>
+
+        <label for="pressure-range">Pressão ambiental</label>
+        <input id="pressure-range" type="range" min="0" max="100" step="1" value="58">
+        <span id="pressure-value" class="mut-label">58%</span>
+
+        <label for="mutation-range">Taxa de mutação</label>
+        <input id="mutation-range" type="range" min="0" max="100" step="1" value="18">
+        <span id="mutation-value" class="mut-label">18%</span>
+
+        <h4>Estratégia</h4>
+        <div class="charles-focus-group">
+          <button class="button ghost charles-focus-btn active" data-focus="balance" type="button">Equilíbrio</button>
+          <button class="button ghost charles-focus-btn" data-focus="speed" type="button">Velocidade</button>
+          <button class="button ghost charles-focus-btn" data-focus="camouflage" type="button">Camuflagem</button>
+          <button class="button ghost charles-focus-btn" data-focus="stamina" type="button">Resistência</button>
+        </div>
+
+        <div class="badge-row">
+          <span class="badge">Clique nos cartões para proteger</span>
+          <span class="badge">Máximo: 2 protegidos</span>
+        </div>
+
+        <button id="charles-advance" class="button primary" type="button">Avançar geração</button>
+        <button id="charles-randomize" class="button secondary" type="button">Trocar bioma aleatório</button>
+      </aside>
+
+      <!-- Painel central: População -->
+      <section class="panel controls charles-panel">
+        <h3>População atual</h3>
+        <div class="badge-row">
+          <span class="badge">Objetivo: atingir 92% de adaptação</span>
+          <span class="badge">Protegidos: <strong id="charles-protected-count">0</strong></span>
+        </div>
+
+        <div class="charles-meter">
+          <span id="charles-meter-fill"></span>
+        </div>
+
+        <div class="charles-trait-header">
+          <span>Velocidade</span>
+          <span>Camuflagem</span>
+          <span>Resistência</span>
+        </div>
+
+        <div id="population-grid" class="organism-grid"></div>
+
+        <!-- Gráfico evolutivo -->
+        <canvas id="charles-chart" width="840" height="200"></canvas>
+        <div class="charles-chart-legend">
+          <span><i class="leg-best"></i>Melhor</span>
+          <span><i class="leg-avg"></i>Média</span>
+          <span><i class="leg-goal"></i>Meta 92%</span>
+        </div>
+
+        <div class="summary charles-summary" id="charles-summary">
+          Selecione um bioma, proteja indivíduos e avance as gerações para ver a população se adaptar.
+        </div>
+      </section>
+
+      <!-- Painel direito: Histórico -->
+      <section class="panel results charles-panel">
+        <h3>Histórico evolutivo</h3>
+
+        <div class="summary">
+          <div class="table-row"><span>Bioma atual</span><strong id="charles-biome">Savana quente</strong></div>
+          <div class="table-row"><span>Pressão</span><strong id="charles-pressure-readout">58%</strong></div>
+          <div class="table-row"><span>Mutação</span><strong id="charles-mutation-readout">18%</strong></div>
+          <div class="table-row"><span>Foco</span><strong id="charles-focus-readout">Equilíbrio</strong></div>
+        </div>
+
+        <div class="charles-environment-card" id="target-card"></div>
+
+        <h4>Últimas gerações</h4>
+        <div id="charles-log" class="history-stack"></div>
+
+        <h4>Melhores linhagens por bioma</h4>
+        <div id="charles-leaderboard" class="history-stack"></div>
+      </section>
+
+    </section>
+  </main>
+
+  <!-- Toast de notificação -->
+  <div id="charles-toast" class="charles-toast"></div>
+
+  <script>
+    // ── Dados de biomas ────────────────────────────────────────
+    const traitLabels = { speed: 'Velocidade', camouflage: 'Camuflagem', stamina: 'Resistência' };
+
+    const ecosystems = {
+      savana: {
+        label: 'Savana quente',
+        tone: 'Predadores rápidos e pouca sombra exigem velocidade e resistência.',
+        target: { speed: 84, camouflage: 46, stamina: 74 },
+      },
+      floresta: {
+        label: 'Floresta densa',
+        tone: 'Vegetação fechada favorece camuflagem e equilíbrio geral.',
+        target: { speed: 58, camouflage: 88, stamina: 66 },
+      },
+      gelo: {
+        label: 'Planície gelada',
+        tone: 'Clima extremo recompensa resistência e adaptação moderada.',
+        target: { speed: 42, camouflage: 70, stamina: 92 },
+      },
+      vulcao: {
+        label: 'Campo vulcânico',
+        tone: 'Terreno hostil e instável pede velocidade, resistência e mutação alta.',
+        target: { speed: 90, camouflage: 34, stamina: 82 },
+      },
+    };
+
+    // Nomes de criaturas por bioma
+    const creatureNames = {
+      savana:   ['Leão', 'Guepardo', 'Zebra', 'Impala', 'Elefante', 'Hiena', 'Búfalo', 'Girafa'],
+      floresta: ['Jaguar', 'Tucano', 'Onça', 'Macaco', 'Arara', 'Tapir', 'Capivara', 'Boto'],
+      gelo:     ['Lobo', 'Urso Polar', 'Alce', 'Raposa Ártica', 'Rena', 'Bisão', 'Falcão', 'Carcaju'],
+      vulcao:   ['Raptor', 'Salamandra', 'Basilisco', 'Dragão', 'Fênix', 'Wyvern', 'Vultivo', 'Iguana'],
+    };
+
+    const focusLabels = {
+      balance: 'Equilíbrio', speed: 'Velocidade',
+      camouflage: 'Camuflagem', stamina: 'Resistência',
+    };
+
+    // ── Refs DOM ───────────────────────────────────────────────
+    const populationGrid      = document.getElementById('population-grid');
+    const logRoot             = document.getElementById('charles-log');
+    const leaderboardRoot     = document.getElementById('charles-leaderboard');
+    const summaryEl           = document.getElementById('charles-summary');
+    const meterFill           = document.getElementById('charles-meter-fill');
+    const generationValue     = document.getElementById('charles-generation');
+    const bestValue           = document.getElementById('charles-best');
+    const survivorsValue      = document.getElementById('charles-survivors');
+    const protectedCount      = document.getElementById('charles-protected-count');
+    const ecosystemSelect     = document.getElementById('ecosystem-select');
+    const ecosystemDescription= document.getElementById('ecosystem-description');
+    const pressureRange       = document.getElementById('pressure-range');
+    const pressureValue       = document.getElementById('pressure-value');
+    const mutationRange       = document.getElementById('mutation-range');
+    const mutationValue       = document.getElementById('mutation-value');
+    const advanceBtn          = document.getElementById('charles-advance');
+    const randomizeBtn        = document.getElementById('charles-randomize');
+    const resetBtnTop         = document.getElementById('charles-reset-top');
+    const biomeReadout        = document.getElementById('charles-biome');
+    const pressureReadout     = document.getElementById('charles-pressure-readout');
+    const mutationReadout     = document.getElementById('charles-mutation-readout');
+    const focusReadout        = document.getElementById('charles-focus-readout');
+    const targetCard          = document.getElementById('target-card');
+    const chartCanvas         = document.getElementById('charles-chart');
+    const toastEl             = document.getElementById('charles-toast');
+    const playerDisplayEl     = document.getElementById('charles-player-display');
+
+    // ── Estado global ──────────────────────────────────────────
+    const state = {
+      generation: 1,
+      ecosystem: 'savana',
+      pressure: 58,
+      mutation: 18,
+      focus: 'balance',
+      population: [],
+      logs: [],
+      bestEver: 0,
+      chartHistory: [],       // [{generation, best, avg}]
+      playerName: localStorage.getItem('player_name') || '',
+      victoryFired: false,
+    };
+
+    // ── Utilitários ────────────────────────────────────────────
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const rand  = (lo, hi)    => Math.round(lo + Math.random() * (hi - lo));
+    const pick  = (arr)       => arr[Math.floor(Math.random() * arr.length)];
+
+    function traitDistClass(value, target) {
+      const d = Math.abs(value - target);
+      if (d <= 10) return 'near';
+      if (d <= 22) return 'mid';
+      return 'far';
+    }
+
+    // ── API ────────────────────────────────────────────────────
+    async function fetchJson(url, opts = {}) {
+      const res = await fetch(url, {
+        headers: { 'Content-Type': 'application/json' },
+        ...opts,
+        body: opts.body ? JSON.stringify(opts.body) : undefined,
+      });
+      const data = await res.json();
+      if (!res.ok || data.ok === false) throw new Error(data.error || 'Falha na operação.');
+      return data;
+    }
+
+    // ── Criaturas ──────────────────────────────────────────────
+    function createCreature(index, baseTarget, biome) {
+      const names = creatureNames[biome] || creatureNames.savana;
+      return {
+        id: `${Date.now()}-${index}-${Math.random().toString(16).slice(2, 6)}`,
+        name: names[index % names.length],
+        traits: {
+          speed:      clamp(baseTarget.speed      + rand(-26, 26), 0, 100),
+          camouflage: clamp(baseTarget.camouflage + rand(-26, 26), 0, 100),
+          stamina:    clamp(baseTarget.stamina     + rand(-26, 26), 0, 100),
+        },
+        locked: false,
+        score: 0,
+      };
+    }
+
+    function seedPopulation() {
+      const target = ecosystems[state.ecosystem].target;
+      state.population = Array.from({ length: 8 }, (_, i) =>
+        createCreature(i, target, state.ecosystem)
+      );
+    }
+
+    // ── Pontuação ──────────────────────────────────────────────
+    function scoreCreature(creature) {
+      const target = ecosystems[state.ecosystem].target;
+      const w = {
+        balance:    { speed: 1,    camouflage: 1,    stamina: 1    },
+        speed:      { speed: 1.35, camouflage: 0.9,  stamina: 0.95 },
+        camouflage: { speed: 0.9,  camouflage: 1.35, stamina: 0.95 },
+        stamina:    { speed: 0.95, camouflage: 0.9,  stamina: 1.35 },
+      }[state.focus];
+
+      const diff =
+        Math.abs(creature.traits.speed      - target.speed)      * w.speed      +
+        Math.abs(creature.traits.camouflage - target.camouflage) * w.camouflage +
+        Math.abs(creature.traits.stamina    - target.stamina)     * w.stamina;
+
+      let score = 100 - diff * 0.42 - state.pressure * 0.18;
+      if (creature.locked)           score += 7;
+      if (state.focus === 'balance') score += 3;
+      if (state.ecosystem === 'vulcao') score -= 2;
+      return clamp(Math.round(score), 0, 100);
+    }
+
+    // ── Gráfico evolutivo ──────────────────────────────────────
+    function drawEvolutionChart() {
+      if (!chartCanvas) return;
+      const ctx = chartCanvas.getContext('2d');
+      const W = chartCanvas.width;
+      const H = chartCanvas.height;
+      const pad = { top: 20, right: 22, bottom: 28, left: 44 };
+      const cW = W - pad.left - pad.right;
+      const cH = H - pad.top - pad.bottom;
+
+      ctx.clearRect(0, 0, W, H);
+
+      // Fundo
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, 'rgba(38, 22, 12, 0.97)');
+      bg.addColorStop(1, 'rgba(18, 10, 5, 0.99)');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      // Grade horizontal
+      for (let i = 0; i <= 4; i++) {
+        const pct = i / 4;
+        const y = pad.top + cH * (1 - pct);
+        ctx.strokeStyle = 'rgba(255, 180, 80, 0.1)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(pad.left + cW, y);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(240, 182, 79, 0.4)';
+        ctx.font = '11px "Segoe UI", sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(`${(pct * 100) | 0}%`, pad.left - 6, y + 4);
+      }
+
+      const history = state.chartHistory;
+
+      if (!history.length) {
+        ctx.fillStyle = 'rgba(240, 182, 79, 0.28)';
+        ctx.font = '12px "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Avance gerações para ver o gráfico evolutivo', W / 2, H / 2 + 5);
+        return;
+      }
+
+      // Linha de meta 92%
+      const goalY = pad.top + cH * (1 - 0.92);
+      ctx.setLineDash([6, 4]);
+      ctx.strokeStyle = 'rgba(74, 222, 128, 0.5)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, goalY);
+      ctx.lineTo(pad.left + cW, goalY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = 'rgba(74, 222, 128, 0.5)';
+      ctx.font = '10px "Segoe UI", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('92% meta', pad.left + 4, goalY - 4);
+
+      const n = history.length;
+      const xStep = n > 1 ? cW / (n - 1) : 0;
+
+      const px = (i) => pad.left + i * xStep;
+      const py = (v) => pad.top + cH * (1 - v / 100);
+
+      // Área média
+      if (n > 1) {
+        ctx.beginPath();
+        history.forEach((p, i) => i === 0 ? ctx.moveTo(px(i), py(p.avg)) : ctx.lineTo(px(i), py(p.avg)));
+        ctx.lineTo(px(n - 1), pad.top + cH);
+        ctx.lineTo(px(0), pad.top + cH);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(200, 130, 50, 0.07)';
+        ctx.fill();
+      }
+
+      // Linha média
+      ctx.strokeStyle = 'rgba(200, 140, 70, 0.45)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      history.forEach((p, i) => i === 0 ? ctx.moveTo(px(i), py(p.avg)) : ctx.lineTo(px(i), py(p.avg)));
+      ctx.stroke();
+
+      // Área melhor
+      if (n > 1) {
+        ctx.beginPath();
+        history.forEach((p, i) => i === 0 ? ctx.moveTo(px(i), py(p.best)) : ctx.lineTo(px(i), py(p.best)));
+        ctx.lineTo(px(n - 1), pad.top + cH);
+        ctx.lineTo(px(0), pad.top + cH);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(240, 182, 79, 0.1)';
+        ctx.fill();
+      }
+
+      // Linha melhor
+      ctx.strokeStyle = '#f0b64f';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      history.forEach((p, i) => i === 0 ? ctx.moveTo(px(i), py(p.best)) : ctx.lineTo(px(i), py(p.best)));
+      ctx.stroke();
+
+      // Pontos
+      history.forEach((p, i) => {
+        const isLast = i === n - 1;
+        ctx.fillStyle = isLast ? '#f0b64f' : 'rgba(240, 182, 79, 0.4)';
+        ctx.beginPath();
+        ctx.arc(px(i), py(p.best), isLast ? 4.5 : 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Labels eixo X
+      ctx.fillStyle = 'rgba(240, 182, 79, 0.38)';
+      ctx.font = '10px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      const every = Math.max(1, Math.ceil(n / 8));
+      history.forEach((p, i) => {
+        if (i === 0 || i === n - 1 || i % every === 0) {
+          ctx.fillText(`G${p.generation}`, px(i), H - 6);
+        }
+      });
+    }
+
+    // ── Toast ──────────────────────────────────────────────────
+    let _toastTimer = null;
+    function showToast(msg, type = 'info') {
+      toastEl.textContent = msg;
+      toastEl.className = `charles-toast show ${type}`;
+      clearTimeout(_toastTimer);
+      _toastTimer = setTimeout(() => toastEl.classList.remove('show'), 4800);
+    }
+
+    // ── Renderizações ──────────────────────────────────────────
+    function renderPlayerDisplay() {
+      if (!playerDisplayEl) return;
+      if (state.playerName) {
+        playerDisplayEl.innerHTML = `
+          <div class="player-info-row">
+            <span class="player-info-label">Jogador</span>
+            <span class="player-info-name">${state.playerName}</span>
+            <a href="/" class="player-info-change">Trocar</a>
+          </div>`;
+      } else {
+        playerDisplayEl.innerHTML = `
+          <div class="player-info-row">
+            <span class="player-info-label">Visitante</span>
+            <a href="/" class="player-info-change">Fazer login</a>
+          </div>`;
+      }
+    }
+
+    function renderTargetCard() {
+      const eco = ecosystems[state.ecosystem];
+      targetCard.innerHTML = `
+        <div class="charles-environment-title">${eco.label}</div>
+        <p>${eco.tone}</p>
+        <div class="charles-target-grid">
+          <div><span>Velocidade</span><strong>${eco.target.speed}</strong></div>
+          <div><span>Camuflagem</span><strong>${eco.target.camouflage}</strong></div>
+          <div><span>Resistência</span><strong>${eco.target.stamina}</strong></div>
+        </div>`;
+    }
+
+    function renderPopulation() {
+      populationGrid.innerHTML = '';
+      const target = ecosystems[state.ecosystem].target;
+      const scored = state.population.map(c => ({ ...c, score: scoreCreature(c) }));
+      scored.sort((a, b) => b.score - a.score);
+
+      const best = scored[0]?.score ?? 0;
+      const avg  = scored.length
+        ? Math.round(scored.reduce((s, c) => s + c.score, 0) / scored.length)
+        : 0;
+
+      bestValue.textContent      = `${best}%`;
+      survivorsValue.textContent = scored.filter(c => c.score >= 60 || c.locked).length.toString().padStart(2, '0');
+      protectedCount.textContent = state.population.filter(c => c.locked).length;
+      generationValue.textContent= state.generation.toString().padStart(2, '0');
+      meterFill.style.width      = `${best}%`;
+
+      summaryEl.innerHTML = best >= 92
+        ? '🏆 Equilíbrio adaptativo atingido! Continue refinando ou teste outro bioma.'
+        : `Melhor adaptação <strong>${best}%</strong>. Média da geração <strong>${avg}%</strong>. Proteja indivíduos e avance novamente.`;
+
+      biomeReadout.textContent     = ecosystems[state.ecosystem].label;
+      pressureReadout.textContent  = `${state.pressure}%`;
+      mutationReadout.textContent  = `${state.mutation}%`;
+      focusReadout.textContent     = focusLabels[state.focus];
+      ecosystemDescription.textContent = ecosystems[state.ecosystem].tone;
+
+      scored.forEach((creature, index) => {
+        const isElite = creature.score >= 92;
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `organism-card${creature.locked ? ' locked' : ''}${isElite ? ' elite' : ''}`;
+        card.dataset.id = creature.id;
+        card.innerHTML = `
+          <div class="organism-card-top">
+            <strong>${creature.name}</strong>
+            <span>${creature.locked ? '🔒 Prot.' : `#${index + 1}`}</span>
+          </div>
+          <div class="organism-score">${creature.score}% adaptação</div>
+          <div class="trait-row">
+            <span>${traitLabels.speed}</span>
+            <div class="trait-bar"><i style="width:${creature.traits.speed}%" class="${traitDistClass(creature.traits.speed, target.speed)}"></i></div>
+            <strong>${creature.traits.speed}</strong>
+          </div>
+          <div class="trait-row">
+            <span>${traitLabels.camouflage}</span>
+            <div class="trait-bar"><i style="width:${creature.traits.camouflage}%" class="${traitDistClass(creature.traits.camouflage, target.camouflage)}"></i></div>
+            <strong>${creature.traits.camouflage}</strong>
+          </div>
+          <div class="trait-row">
+            <span>${traitLabels.stamina}</span>
+            <div class="trait-bar"><i style="width:${creature.traits.stamina}%" class="${traitDistClass(creature.traits.stamina, target.stamina)}"></i></div>
+            <strong>${creature.traits.stamina}</strong>
+          </div>`;
+        card.addEventListener('click', () => toggleProtection(creature.id));
+        populationGrid.appendChild(card);
+      });
+
+      return scored;
+    }
+
+    function renderLog(scored) {
+      const best = scored[0]?.score ?? 0;
+      const avg  = scored.length
+        ? Math.round(scored.reduce((s, c) => s + c.score, 0) / scored.length)
+        : 0;
+      const survivors = scored.filter(c => c.score >= 60 || c.locked).length;
+
+      // Histórico para gráfico
+      state.chartHistory.push({ generation: state.generation, best, avg });
+      drawEvolutionChart();
+
+      // Eventos de jogo
+      if (best >= 92 && !state.victoryFired) {
+        state.victoryFired = true;
+        showToast(`🏆 Equilíbrio adaptativo atingido na geração ${state.generation}! ${ecosystems[state.ecosystem].label} dominada.`, 'victory');
+      } else if (avg < 20 && state.generation > 3) {
+        showToast('⚠️ Alerta: população em risco de extinção. Reduza a pressão ambiental ou aumente a mutação.', 'extinction');
+      }
+
+      const entry = {
+        generation: state.generation, best, avg, survivors,
+        focus: focusLabels[state.focus],
+        ecosystem: ecosystems[state.ecosystem].label,
+      };
+      state.logs = [entry, ...state.logs].slice(0, 5);
+
+      logRoot.innerHTML = state.logs.map(log => `
+        <div class="history-card">
+          <div class="history-main">
+            <strong>Geração ${String(log.generation).padStart(2, '0')}</strong>
+            <span>${log.ecosystem}</span>
+          </div>
+          <div class="history-meta">
+            Melhor ${log.best}% · Média ${log.avg}% · ${log.survivors} sobreviventes · Foco ${log.focus}
+          </div>
+        </div>`).join('');
+    }
+
+    function renderLeaderboard(rows) {
+      if (!leaderboardRoot) return;
+      if (!Array.isArray(rows) || !rows.length) {
+        leaderboardRoot.innerHTML = '<div class="empty-state">Nenhuma linhagem salva ainda. Avance gerações para registrar um bioma.</div>';
+        return;
+      }
+      leaderboardRoot.innerHTML = rows.map(row => {
+        const preview = Array.isArray(row.lineage) && row.lineage.length
+          ? row.lineage.slice(0, 3).map(c => `${c.name} ${c.score}%`).join(' · ')
+          : 'Sem detalhes';
+        const playerTag = row.player_name
+          ? `<span class="history-player">por ${row.player_name}</span>`
+          : '';
+        return `
+          <div class="history-card">
+            <div class="history-main">
+              <strong>${row.biome_label}</strong>
+              <span>${row.best_score}%</span>
+            </div>
+            ${playerTag}
+            <div class="history-meta">Gen. ${String(row.generation).padStart(2, '0')} · ${row.focus} · P${row.pressure}% M${row.mutation}%</div>
+            <div class="history-meta">${preview}</div>
+          </div>`;
+      }).join('');
+    }
+
+    // ── Lógica de jogo ─────────────────────────────────────────
+    function toggleProtection(id) {
+      const protectedNow = state.population.filter(c => c.locked).length;
+      state.population = state.population.map(c => {
+        if (c.id !== id) return c;
+        if (!c.locked && protectedNow >= 2) return c;
+        return { ...c, locked: !c.locked };
+      });
+      renderPopulation();
+    }
+
+    function breedNextGeneration() {
+      const scored      = state.population.map(c => ({ ...c, score: scoreCreature(c) }));
+      const locked      = scored.filter(c => c.locked);
+      const survivorsGoal = Math.max(3, Math.round(state.population.length * (0.78 - state.pressure / 320)));
+      const nonLocked   = scored.filter(c => !c.locked).sort((a, b) => b.score - a.score);
+      const survivors   = [...locked];
+
+      for (const c of nonLocked) {
+        if (survivors.length >= survivorsGoal) break;
+        survivors.push(c);
+      }
+      if (survivors.length < 2) survivors.push(...scored.slice(0, 2 - survivors.length));
+
+      const names  = creatureNames[state.ecosystem] || creatureNames.savana;
+      const target = ecosystems[state.ecosystem].target;
+
+      const nextPop = survivors.map((c, i) => ({
+        ...c,
+        id:     `${Date.now()}-${state.generation}-${i}`,
+        locked: i < locked.length,
+      }));
+
+      while (nextPop.length < 8) {
+        const pA = pick(survivors);
+        const pB = pick(survivors);
+        const childTraits = {};
+        for (const key of Object.keys(target)) {
+          const mid         = (pA.traits[key] + pB.traits[key]) / 2;
+          const drift       = ((Math.random() * 2) - 1) * state.mutation * 0.55;
+          const focusBoost  = state.focus === key ? state.mutation * 0.12 : 0;
+          childTraits[key]  = clamp(Math.round(mid + drift + focusBoost), 0, 100);
+        }
+        nextPop.push({
+          id:     `${Date.now()}-${state.generation}-${nextPop.length}`,
+          name:   names[nextPop.length % names.length],
+          traits: childTraits,
+          locked: false,
+          score:  0,
+        });
+      }
+
+      state.population = nextPop.slice(0, 8).map((c, i) => ({
+        ...c,
+        name:   names[i % names.length],
+        locked: c.locked && i < locked.length,
+      }));
+      state.generation += 1;
+
+      const best = scored.reduce((m, c) => Math.max(m, c.score), 0);
+      state.bestEver = Math.max(state.bestEver, best);
+    }
+
+    function resetGame(randomBiome = false) {
+      if (randomBiome) ecosystemSelect.value = pick(Object.keys(ecosystems));
+      state.ecosystem  = ecosystemSelect.value;
+      state.pressure   = Number(pressureRange.value);
+      state.mutation   = Number(mutationRange.value);
+      state.focus      = 'balance';
+      state.generation = 1;
+      state.logs       = [];
+      state.bestEver   = 0;
+      state.chartHistory = [];
+      state.victoryFired = false;
+      document.querySelectorAll('.charles-focus-btn').forEach(btn =>
+        btn.classList.toggle('active', btn.dataset.focus === 'balance')
+      );
+      seedPopulation();
+      renderTargetCard();
+      const scored = renderPopulation();
+      renderLog(scored);
+      summaryEl.innerHTML = 'Selecione um bioma, proteja indivíduos e avance as gerações para ver a população se adaptar.';
+      drawEvolutionChart();
+    }
+
+    // ── API calls ──────────────────────────────────────────────
+    async function loadCharlesLeaderboard() {
+      try {
+        const data = await fetchJson('/api/charles/leaderboard', { method: 'GET' });
+        renderLeaderboard(data.leaderboard || []);
+      } catch (err) {
+        leaderboardRoot.innerHTML = `<div class="empty-state">Falha ao carregar placar: ${err.message}</div>`;
+      }
+    }
+
+    async function saveCharlesProgress(scored) {
+      try {
+        const topLineage = scored.slice(0, 4).map(c => ({
+          name: c.name, score: c.score, locked: c.locked, traits: c.traits,
+        }));
+        const data = await fetchJson('/api/charles/save', {
+          method: 'POST',
+          body: {
+            biome:          state.ecosystem,
+            biome_label:    ecosystems[state.ecosystem].label,
+            best_score:     scored[0]?.score ?? 0,
+            average_score:  scored.length ? Math.round(scored.reduce((s, c) => s + c.score, 0) / scored.length) : 0,
+            generation:     state.generation,
+            protected_count: state.population.filter(c => c.locked).length,
+            focus:          state.focus,
+            pressure:       state.pressure,
+            mutation:       state.mutation,
+            lineage:        topLineage,
+            player_name:    state.playerName,
+          },
+        });
+        renderLeaderboard(data.leaderboard || []);
+      } catch (err) {
+        if (!leaderboardRoot.children.length) {
+          leaderboardRoot.innerHTML = `<div class="empty-state">Não foi possível salvar a linhagem: ${err.message}</div>`;
+        }
+      }
+    }
+
+    // ── Event listeners ────────────────────────────────────────
+    ecosystemSelect.addEventListener('change', () => resetGame(false));
+
+    pressureRange.addEventListener('input', () => {
+      state.pressure = Number(pressureRange.value);
+      pressureValue.textContent  = `${state.pressure}%`;
+      pressureReadout.textContent= `${state.pressure}%`;
+      renderPopulation();
+    });
+
+    mutationRange.addEventListener('input', () => {
+      state.mutation = Number(mutationRange.value);
+      mutationValue.textContent  = `${state.mutation}%`;
+      mutationReadout.textContent= `${state.mutation}%`;
+      renderPopulation();
+    });
+
+    document.querySelectorAll('.charles-focus-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.focus = btn.dataset.focus;
+        document.querySelectorAll('.charles-focus-btn').forEach(b =>
+          b.classList.toggle('active', b === btn)
+        );
+        focusReadout.textContent = focusLabels[state.focus];
+        renderPopulation();
+      });
+    });
+
+    advanceBtn.addEventListener('click', async () => {
+      advanceBtn.disabled = true;
+      advanceBtn.textContent = 'Evoluindo…';
+      breedNextGeneration();
+      renderTargetCard();
+      const scored = renderPopulation();
+      renderLog(scored);
+      await saveCharlesProgress(scored);
+      advanceBtn.disabled = false;
+      advanceBtn.textContent = 'Avançar geração';
+    });
+
+    randomizeBtn.addEventListener('click', async () => {
+      resetGame(true);
+      await loadCharlesLeaderboard();
+    });
+
+    resetBtnTop.addEventListener('click', async () => {
+      ecosystemSelect.value  = 'savana';
+      pressureRange.value    = '58';
+      mutationRange.value    = '18';
+      pressureValue.textContent  = '58%';
+      mutationValue.textContent  = '18%';
+      resetGame(false);
+      await loadCharlesLeaderboard();
+    });
+
+    // ── Inicialização ──────────────────────────────────────────
+    renderPlayerDisplay();
+    seedPopulation();
+    renderTargetCard();
+    const initialScored = renderPopulation();
+    renderLog(initialScored);
+    loadCharlesLeaderboard();
+  </script>
+</body>
+</html>

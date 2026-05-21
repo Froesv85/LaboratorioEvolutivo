@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Laboratório Evolutivo - Quatro Modos de Darwin</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="ambient"></div>
+
+  <!-- TELA INICIAL -->
+  <div id="start-screen" class="screen active">
+    <main class="shell start-shell">
+      <section class="start-card">
+        <div class="start-image-wrapper">
+          <div class="start-image" id="start-image-btn">
+            <img src="{{ url_for('assets', filename='capa.png') }}" alt="Laboratório Evolutivo" class="start-img">
+            <div class="start-image-overlay">
+              <span class="start-image-text">Clique para Jogar</span>
+            </div>
+          </div>
+        </div>
+        <div class="start-content">
+          <p class="start-eyebrow">Algoritmos Evolutivos</p>
+          <h1 class="start-title">Laboratório Evolutivo</h1>
+          <h2 class="start-subtitle">Quatro modos de Darwin</h2>
+
+          <!-- Seletor de modos (clique para ver detalhes, use o link para jogar) -->
+          <div class="mode-picker">
+            <div class="mode-card active" data-mode="knapsack" role="button" tabindex="0">
+              <div class="mode-card-top">
+                <span class="mode-kicker">Modo 01</span>
+                <span class="mode-status status-ready">● Jogável</span>
+              </div>
+              <div class="mode-algo-badge">AG — Algoritmo Genético</div>
+              <strong>Problema da Mochila</strong>
+              <p>Maximize o valor de itens dentro do limite de peso usando evolução.</p>
+              <a href="{{ url_for('mochila') }}" class="mode-play-link">Jogar agora →</a>
+            </div>
+
+            <div class="mode-card" data-mode="darwin" role="button" tabindex="0">
+              <div class="mode-card-top">
+                <span class="mode-kicker">Modo 02</span>
+                <span class="mode-status status-dev">Em desenvolvimento</span>
+              </div>
+              <div class="mode-algo-badge">Seleção Natural</div>
+              <strong>Charles Darwin</strong>
+              <p>Evolua linhagens que sobrevivem à pressão do bioma escolhido.</p>
+              <a href="{{ url_for('charles') }}" class="mode-play-link">Ver protótipo →</a>
+            </div>
+
+            <div class="mode-card" data-mode="ants" role="button" tabindex="0">
+              <div class="mode-card-top">
+                <span class="mode-kicker">Modo 03</span>
+                <span class="mode-status status-ready">● Jogável</span>
+              </div>
+              <div class="mode-algo-badge">ACO — Colônia de Formigas</div>
+              <strong>Busca em Grafos</strong>
+              <p>Encontre a rota mais curta entre nós guiado por feromônios.</p>
+              <a href="{{ url_for('formigas') }}" class="mode-play-link">Jogar agora →</a>
+            </div>
+
+            <div class="mode-card" data-mode="birds" role="button" tabindex="0">
+              <div class="mode-card-top">
+                <span class="mode-kicker">Modo 04</span>
+                <span class="mode-status status-ready">● Jogável</span>
+              </div>
+              <div class="mode-algo-badge">PSO — Enxame de Partículas</div>
+              <strong>Voo Sincronizado</strong>
+              <p>Guie o bando para encontrar a melhor corrente térmica no mapa.</p>
+              <a href="{{ url_for('passaros') }}" class="mode-play-link">Jogar agora →</a>
+            </div>
+          </div>
+
+          <!-- Abas de conteúdo educativo (muda conforme o card selecionado) -->
+          <div class="start-tabs">
+            <button class="start-tab-btn active" data-tab="about">Algoritmo</button>
+            <button class="start-tab-btn" data-tab="parameters">Parâmetros</button>
+            <button class="start-tab-btn" data-tab="objective">Problema</button>
+            <button class="start-tab-btn" data-tab="concepts">Conceitos</button>
+          </div>
+
+          <!-- ── TAB: ALGORITMO ───────────────────────────────── -->
+          <div class="start-tab-content active" id="about-content">
+
+            <div class="mode-section" data-mode="knapsack">
+              <div class="algo-card">
+                <div class="algo-title"><span class="algo-chip">Algoritmo Genético (AG)</span></div>
+                <p class="algo-lead">Simula a evolução biológica para encontrar a melhor combinação de itens na mochila.</p>
+                <div class="algo-steps">
+                  <div class="algo-step"><span>1</span><div><strong>Inicialização</strong> — cria N cromossomos binários aleatórios (1 = item incluído, 0 = excluído)</div></div>
+                  <div class="algo-step"><span>2</span><div><strong>Avaliação</strong> — calcula fitness = soma dos valores dos itens (0 se peso exceder 35)</div></div>
+                  <div class="algo-step"><span>3</span><div><strong>Seleção</strong> — escolhe pais para reprodução por Roleta, Torneio ou Ranking</div></div>
+                  <div class="algo-step"><span>4</span><div><strong>Cruzamento</strong> — corta dois cromossomos num ponto aleatório e troca as partes</div></div>
+                  <div class="algo-step"><span>5</span><div><strong>Mutação</strong> — inverte bits aleatoriamente com probabilidade p para manter diversidade</div></div>
+                  <div class="algo-step"><span>6</span><div><strong>Elitismo</strong> — preserva o melhor indivíduo da geração anterior automaticamente</div></div>
+                </div>
+                <div class="algo-formula">
+                  <span class="formula-label">Fitness</span>
+                  <code>f(x) = Σ valor(i) · xᵢ &nbsp;|&nbsp; Σ peso(i) · xᵢ ≤ 35</code>
+                </div>
+              </div>
+            </div>
+
+            <div class="mode-section hidden" data-mode="ants">
+              <div class="algo-card">
+                <div class="algo-title"><span class="algo-chip">Colônia de Formigas (ACO)</span></div>
+                <p class="algo-lead">Formigas artificiais depositam feromônio nos caminhos percorridos, reforçando as rotas mais curtas de forma coletiva.</p>
+                <div class="algo-steps">
+                  <div class="algo-step"><span>1</span><div><strong>Feromônios</strong> — inicializa trilhas uniformes entre todos os nós do grafo</div></div>
+                  <div class="algo-step"><span>2</span><div><strong>Construção</strong> — cada formiga escolhe o próximo nó com probabilidade ∝ τᵅ · ηᵝ</div></div>
+                  <div class="algo-step"><span>3</span><div><strong>Avaliação</strong> — calcula distância total de cada rota completa pelo ciclo</div></div>
+                  <div class="algo-step"><span>4</span><div><strong>Depósito</strong> — formigas adicionam feromônio inversamente proporcional à distância percorrida</div></div>
+                  <div class="algo-step"><span>5</span><div><strong>Evaporação</strong> — trilhas antigas enfraquecem a cada ciclo: τ ← τ · (1 − ρ)</div></div>
+                  <div class="algo-step"><span>6</span><div><strong>Convergência</strong> — trilhas das rotas mais curtas dominam após várias iterações</div></div>
+                </div>
+                <div class="algo-formula">
+                  <span class="formula-label">Probabilidade</span>
+                  <code>P(i→j) = τᵅᵢⱼ · ηᵝᵢⱼ / Σₖ τᵅᵢₖ · ηᵝᵢₖ</code>
+                </div>
+              </div>
+            </div>
+
+            <div class="mode-section hidden" data-mode="birds">
+              <div class="algo-card">
+                <div class="algo-title"><span class="algo-chip">Enxame de Partículas (PSO)</span></div>
+                <p class="algo-lead">Cada pássaro é uma partícula com posição (x, y) e velocidade. O bando converge para a melhor corrente térmica combinando experiência individual e coletiva.</p>
+                <div class="algo-steps">
+                  <div class="algo-step"><span>1</span><div><strong>Inicialização</strong> — dispersa N pássaros aleatoriamente no mapa 50 × 50</div></div>
+                  <div class="algo-step"><span>2</span><div><strong>Avaliação</strong> — mede altitude (fitness) pela soma de gaussianas das 5 correntes térmicas</div></div>
+                  <div class="algo-step"><span>3</span><div><strong>pbest</strong> — cada pássaro registra sua melhor posição pessoal já visitada</div></div>
+                  <div class="algo-step"><span>4</span><div><strong>gbest</strong> — o bando inteiro compartilha a melhor posição global encontrada</div></div>
+                  <div class="algo-step"><span>5</span><div><strong>Velocidade</strong> — atualiza: inércia w + atração cognitiva c₁ (pbest) + atração social c₂ (gbest)</div></div>
+                  <div class="algo-step"><span>6</span><div><strong>Posição</strong> — move cada pássaro e repete até convergir na térmica de maior altitude</div></div>
+                </div>
+                <div class="algo-formula">
+                  <span class="formula-label">Velocidade</span>
+                  <code>v(t+1) = w·v + c₁·r₁·(pbest − x) + c₂·r₂·(gbest − x)</code>
+                </div>
+              </div>
+            </div>
+
+            <div class="mode-section hidden" data-mode="darwin">
+              <div class="algo-card">
+                <div class="algo-title"><span class="algo-chip">Seleção Natural</span></div>
+                <p class="algo-lead">Indivíduos competem pela sobrevivência em biomas hostis. Apenas os mais adaptados se reproduzem e passam seus genes adiante.</p>
+                <div class="algo-steps">
+                  <div class="algo-step"><span>1</span><div><strong>Bioma</strong> — define as regras de sobrevivência: Savana, Floresta, Gelo ou Vulcão</div></div>
+                  <div class="algo-step"><span>2</span><div><strong>Pressão</strong> — a intensidade ambiental determina quantos indivíduos são eliminados</div></div>
+                  <div class="algo-step"><span>3</span><div><strong>Adaptação</strong> — cada indivíduo tem atributos medidos pelo bioma atual</div></div>
+                  <div class="algo-step"><span>4</span><div><strong>Reprodução</strong> — os mais aptos geram descendentes com pequenas variações genéticas</div></div>
+                  <div class="algo-step"><span>5</span><div><strong>Mutação</strong> — variação aleatória introduz novas características na linhagem</div></div>
+                  <div class="algo-step"><span>6</span><div><strong>Linhagem</strong> — o histórico de gerações mostra a trajetória evolutiva da espécie</div></div>
+                </div>
+                <div class="algo-note">Este modo está em desenvolvimento. O protótipo já permite criar e comparar linhagens no leaderboard.</div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- ── TAB: PARÂMETROS ──────────────────────────────── -->
+          <div class="start-tab-content" id="parameters-content">
+
+            <div class="mode-section" data-mode="knapsack">
+              <div class="param-guide">
+                <div class="param-row">
+                  <div class="param-label-wrap"><strong>População</strong><span class="param-range">2 – 500</span></div>
+                  <p>Número de soluções avaliadas por geração. Mais indivíduos = maior diversidade genética, mas execução mais lenta.</p>
+                  <div class="param-tip">Recomendado: 30 – 100 para boa cobertura do espaço de soluções</div>
+                  <div class="param-tradeoff"><span class="up">↑ Pop.</span> Diversidade e qualidade &nbsp;·&nbsp; <span class="down">↓ Pop.</span> Velocidade de execução</div>
+                </div>
+                <div class="param-row">
+                  <div class="param-label-wrap"><strong>Gerações</strong><span class="param-range">1 – 1000</span></div>
+                  <p>Número de ciclos evolutivos. Cada geração refina a população com seleção, cruzamento e mutação.</p>
+                  <div class="param-tip">Recomendado: 50 – 100 gerações para convergência estável</div>
+                  <div class="param-tradeoff"><span class="up">↑ Gerações</span> Melhor solução final &nbsp;·&nbsp; <span class="down">↓ Gerações</span> Score mais alto (menos custo)</div>
+                </div>
+                <div class="param-row">
+                  <div class="param-label-wrap"><strong>Taxa de Mutação</strong><span class="param-range">0 – 0.50</span></div>
+                  <p>Probabilidade de cada gene ser invertido. Mantém diversidade e evita estagnação em ótimos locais.</p>
+                  <div class="param-tip">Recomendado: 0.05 – 0.15 para equilíbrio entre exploração e explotação</div>
+                  <div class="param-tradeoff"><span class="up">↑ Mutação</span> Exploração + instabilidade &nbsp;·&nbsp; <span class="down">↓ Mutação</span> Convergência + risco de estagnação</div>
+                </div>
+                <div class="param-row">
+                  <div class="param-label-wrap"><strong>Seleção</strong><span class="param-range">3 estratégias</span></div>
+                  <p><strong>Roleta:</strong> probabilidade proporcional ao fitness — favorece os bons mantendo diversidade.<br>
+                     <strong>Torneio:</strong> compara k indivíduos aleatórios — pressão seletiva moderada e robusta.<br>
+                     <strong>Ranking:</strong> ordena por fitness e sorteia por posição — alta pressão, convergência rápida.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="mode-section hidden" data-mode="ants">
+              <div class="param-guide">
+                <div class="param-row">
+                  <div class="param-label-wrap"><strong>Formigas (Pop.)</strong><span class="param-range">2 – 500</span></div>
+                  <p>Número de agentes exploradores por ciclo. Mais formigas = mais caminhos testados em paralelo por iteração.</p>
+                  <div class="param-tip">Recomendado: 20 – 50 formigas para explorar bem os 8 nós</div>
+                </div>
+                <div class="param-row">
+                  <div class="param-label-wrap"><strong>Iterações (Gerações)</strong><span class="param-range">1 – 1000</span></div>
+                  <p>Número de ciclos de reforço de feromônio. Mais ciclos = trilhas mais definidas e melhores rotas encontradas.</p>
+                  <div class="param-tip">Recomendado: 40 – 80 iterações para convergência</div>
+                </div>
+                <div class="param-row">
+                  <div class="param-label-wrap"><strong>Evaporação (ρ)</strong><span class="param-range">0.20 – 0.95</span></div>
+                  <p>Taxa de degradação das trilhas de feromônio a cada ciclo. Alta evaporação incentiva exploração; baixa reforça rotas já conhecidas.</p>
+                  <div class="param-tip">Recomendado: 0.35 – 0.55 para equilíbrio exploração/explotação</div>
+                  <div class="param-tradeoff"><span class="up">↑ Evaporação</span> Explora mais caminhos &nbsp;·&nbsp; <span class="down">↓ Evaporação</span> Trilhas boas dominam rápido</div>
+                </div>
+                <div class="param-row">
+                  <div class="param-label-wrap"><strong>Feromônio (Q)</strong><span class="param-range">0.5 – 4</span></div>
+                  <p>Quantidade de feromônio depositada pelas melhores formigas. Controla a força de atração das rotas mais curtas.</p>
+                  <div class="param-tip">Recomendado: 1.5 – 3.0 para bom reforço positivo</div>
+                </div>
+                <div class="param-row">
+                  <div class="param-label-wrap"><strong>Seleção</strong><span class="param-range">ajusta α e β</span></div>
+                  <p><strong>Roleta:</strong> α=1, β=3 — balanceia feromônio e distância.<br>
+                     <strong>Torneio:</strong> α=1.25, β=3.5 — valoriza mais a heurística de distância.<br>
+                     <strong>Ranking:</strong> α=1.4, β=4 — maximiza explotação das melhores trilhas.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="mode-section hidden" data-mode="birds">
+              <div class="param-guide">
+                <div class="param-row">
+                  <div class="param-label-wrap"><strong>Bando (Pop.)</strong><span class="param-range">5 – 150</span></div>
+                  <p>Número de pássaros (partículas) no espaço de busca. Mais pássaros cobrem mais área do mapa simultaneamente.</p>
+                  <div class="param-tip">Recomendado: 20 – 50 para boa cobertura do mapa 50 × 50</div>
+                </div>
+                <div class="param-row">
+                  <div class="param-label-wrap"><strong>Iterações</strong><span class="param-range">1 – 500</span></div>
+                  <p>Número de atualizações de velocidade e posição. O bando converge gradualmente para a térmica de maior altitude.</p>
+                  <div class="param-tip">Recomendado: 40 – 100 iterações para convergência no mapa</div>
+                </div>
+                <div class="param-row">
+                  <div class="param-label-wrap"><strong>Instinto Coletivo (c₂)</strong><span class="param-range">0 – 1</span></div>
+                  <p>Controla o peso do melhor global (gbest) versus a melhor posição individual (pbest). Alto = bando coeso; baixo = exploração individual.</p>
+                  <div class="param-tip">Recomendado: 0.60 – 0.80 para convergência equilibrada</div>
+                  <div class="param-tradeoff"><span class="up">↑ Social (c₂)</span> Bando converge junto &nbsp;·&nbsp; <span class="down">↓ Social (c₁↑)</span> Cada pássaro explora por conta</div>
+                </div>
+                <div class="param-row">
+                  <div class="param-label-wrap"><strong>Mutação de Voo</strong><span class="param-range">0 – 0.50</span></div>
+                  <p>Probabilidade de perturbação gaussiana na velocidade. Ajuda a escapar de ótimos locais e explorar regiões inesperadas do mapa.</p>
+                  <div class="param-tip">Recomendado: 0.10 – 0.25 para evitar convergência prematura</div>
+                </div>
+                <div class="param-row">
+                  <div class="param-label-wrap"><strong>Estratégia PSO</strong><span class="param-range">ajusta w</span></div>
+                  <p><strong>Roleta:</strong> w=0.72 — inércia padrão, comportamento equilibrado.<br>
+                     <strong>Torneio:</strong> w=0.80 — mais exploração, c₂ reduzido em 15%.<br>
+                     <strong>Ranking:</strong> w=0.65 — converge mais rápido, c₂ aumentado em 10%.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="mode-section hidden" data-mode="darwin">
+              <div class="param-guide">
+                <div class="param-row">
+                  <div class="param-label-wrap"><strong>Bioma</strong><span class="param-range">4 opções</span></div>
+                  <p>Define as condições ambientais e as pressões seletivas. Cada bioma favorece atributos diferentes de sobrevivência.</p>
+                  <div class="param-tip">Savana · Floresta · Gelo · Vulcão — cada um tem regras próprias</div>
+                </div>
+                <div class="param-row">
+                  <div class="param-label-wrap"><strong>Pressão Ambiental</strong><span class="param-range">0 – 100%</span></div>
+                  <p>Intensidade da seleção natural. Alta pressão elimina mais indivíduos por geração, acelerando a convergência.</p>
+                  <div class="param-tradeoff"><span class="up">↑ Pressão</span> Evolução acelerada &nbsp;·&nbsp; <span class="down">↓ Pressão</span> Diversidade preservada</div>
+                </div>
+                <div class="param-row">
+                  <div class="param-label-wrap"><strong>Taxa de Mutação</strong><span class="param-range">0 – 100%</span></div>
+                  <p>Variação genética entre gerações. Alta mutação gera mais diversidade; baixa mutação mantém a linhagem mais estável.</p>
+                </div>
+                <div class="algo-note">Parâmetros detalhados disponíveis ao entrar no protótipo do Modo Darwin.</div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- ── TAB: PROBLEMA ───────────────────────────────── -->
+          <div class="start-tab-content" id="objective-content">
+
+            <div class="mode-section" data-mode="knapsack">
+              <div class="problem-card">
+                <h3>Mochila 0-1 (NP-difícil)</h3>
+                <div class="problem-stats">
+                  <div class="stat-box"><span class="stat-num">30</span><span class="stat-lbl">itens</span></div>
+                  <div class="stat-box"><span class="stat-num">35</span><span class="stat-lbl">peso máx.</span></div>
+                  <div class="stat-box"><span class="stat-num">~10⁹</span><span class="stat-lbl">combinações</span></div>
+                </div>
+                <p>Dado um conjunto de itens com peso e valor, escolha o subconjunto que <strong>maximize o valor total</strong> sem exceder a capacidade da mochila. Cada item pode ser incluído (1) ou excluído (0) — daí o nome <em>0-1</em>.</p>
+                <p>Com 30 itens existem 2³⁰ ≈ 1 bilhão de combinações possíveis. Busca exaustiva é inviável; o Algoritmo Genético encontra boas soluções em segundos.</p>
+                <div class="problem-highlight">
+                  Bônus: preencher exatamente os 35 de peso concede <strong>+250 pontos</strong> ao score final.
+                </div>
+              </div>
+            </div>
+
+            <div class="mode-section hidden" data-mode="ants">
+              <div class="problem-card">
+                <h3>Caixeiro-Viajante (TSP)</h3>
+                <div class="problem-stats">
+                  <div class="stat-box"><span class="stat-num">8</span><span class="stat-lbl">nós</span></div>
+                  <div class="stat-box"><span class="stat-num">5040</span><span class="stat-lbl">rotas possíveis</span></div>
+                  <div class="stat-box"><span class="stat-num">10k/d</span><span class="stat-lbl">fitness</span></div>
+                </div>
+                <p>Encontre o <strong>ciclo hamiltoniano de menor distância</strong> que visita todos os 8 nós da colônia exatamente uma vez e retorna ao ponto de partida (Formigueiro).</p>
+                <div class="problem-nodes">
+                  <strong>Nós:</strong> Formigueiro (base) · Folhas · Sementes · Frutas · Água · Poeira Doce · Galhos · Refúgio
+                </div>
+                <div class="problem-highlight">
+                  Fitness = <code>10.000 / distância_total</code> — rotas mais curtas geram fitness maior.
+                </div>
+              </div>
+            </div>
+
+            <div class="mode-section hidden" data-mode="birds">
+              <div class="problem-card">
+                <h3>Maximização de Altitude em Mapa Térmico</h3>
+                <div class="problem-stats">
+                  <div class="stat-box"><span class="stat-num">5</span><span class="stat-lbl">térmicas</span></div>
+                  <div class="stat-box"><span class="stat-num">50×50</span><span class="stat-lbl">espaço 2D</span></div>
+                  <div class="stat-box"><span class="stat-num">100m</span><span class="stat-lbl">altitude máx.</span></div>
+                </div>
+                <p>Encontre a posição (x, y) no espaço contínuo [0,50]×[0,50] que <strong>maximiza a altitude total</strong>, definida pela soma de 5 correntes térmicas modeladas como gaussianas 2D.</p>
+                <div class="problem-nodes">
+                  <strong>Térmicas:</strong> Pico do Trovão (100m) · Vale Alto (90m) · Corrente Dourada (85m) · Nuvem Quente (80m) · Crista Sul (70m)
+                </div>
+                <div class="problem-highlight">
+                  Cada térmica: <code>h · exp(−‖x − xᵢ‖² / 2σᵢ²)</code> — gaussiana 2D com altitude e espalhamento próprios.
+                </div>
+              </div>
+            </div>
+
+            <div class="mode-section hidden" data-mode="darwin">
+              <div class="problem-card">
+                <h3>Seleção Natural em Biomas</h3>
+                <div class="problem-stats">
+                  <div class="stat-box"><span class="stat-num">4</span><span class="stat-lbl">biomas</span></div>
+                  <div class="stat-box"><span class="stat-num">∞</span><span class="stat-lbl">gerações</span></div>
+                  <div class="stat-box"><span class="stat-num">em dev.</span><span class="stat-lbl">status</span></div>
+                </div>
+                <p>Crie e evolua a <strong>linhagem mais adaptada</strong> ao bioma escolhido, sobrevivendo à pressão ambiental e acumulando pontuação ao longo das gerações.</p>
+                <div class="problem-nodes">
+                  <strong>Biomas:</strong> Savana quente · Floresta úmida · Gelo polar · Vulcão ativo
+                </div>
+                <div class="problem-highlight">
+                  Modo em desenvolvimento. O protótipo já permite salvar e comparar linhagens no leaderboard abaixo.
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- ── TAB: CONCEITOS ──────────────────────────────── -->
+          <div class="start-tab-content" id="concepts-content">
+            <div class="glossary-grid">
+              <div class="glossary-group">
+                <h4>Algoritmos Genéticos (AG)</h4>
+                <div class="glossary-item"><strong>Cromossomo</strong><span>Representação de uma solução. Na mochila: vetor binário onde 1 = item incluído.</span></div>
+                <div class="glossary-item"><strong>Gene</strong><span>Cada elemento do cromossomo; representa a decisão de incluir ou excluir um item.</span></div>
+                <div class="glossary-item"><strong>Fitness / Aptidão</strong><span>Medida de qualidade de uma solução. Maior = melhor. Para a mochila: valor total dos itens.</span></div>
+                <div class="glossary-item"><strong>Cruzamento</strong><span>Combina partes de dois cromossomos pais para gerar filhos com novas características.</span></div>
+                <div class="glossary-item"><strong>Mutação</strong><span>Altera um gene aleatoriamente; introduz diversidade e ajuda a escapar de ótimos locais.</span></div>
+                <div class="glossary-item"><strong>Elitismo</strong><span>Preserva o melhor indivíduo de cada geração, garantindo que a qualidade nunca diminua.</span></div>
+              </div>
+              <div class="glossary-group">
+                <h4>Colônia de Formigas (ACO)</h4>
+                <div class="glossary-item"><strong>Feromônio (τ)</strong><span>Sinal depositado nas arestas pelas formigas. Reforça caminhos mais percorridos.</span></div>
+                <div class="glossary-item"><strong>Evaporação (ρ)</strong><span>Taxa de degradação do feromônio. Impede que trilhas ruins dominem para sempre.</span></div>
+                <div class="glossary-item"><strong>Heurística (η)</strong><span>Visibilidade: inverso da distância. Guia formigas para nós mais próximos.</span></div>
+                <div class="glossary-item"><strong>Alpha (α)</strong><span>Peso da influência do feromônio ao escolher o próximo nó a visitar.</span></div>
+                <div class="glossary-item"><strong>Beta (β)</strong><span>Peso da heurística de distância ao escolher o próximo nó a visitar.</span></div>
+              </div>
+              <div class="glossary-group">
+                <h4>Enxame de Partículas (PSO)</h4>
+                <div class="glossary-item"><strong>Partícula</strong><span>Solução candidata com posição (x, y) e vetor de velocidade no espaço de busca.</span></div>
+                <div class="glossary-item"><strong>pbest</strong><span>Melhor posição pessoal encontrada por cada pássaro individualmente.</span></div>
+                <div class="glossary-item"><strong>gbest</strong><span>Melhor posição global já encontrada por qualquer partícula do enxame.</span></div>
+                <div class="glossary-item"><strong>Inércia (w)</strong><span>Mantém parte da velocidade anterior. Alta inércia = mais exploração; baixa = convergência.</span></div>
+                <div class="glossary-item"><strong>c₁ / c₂</strong><span>Coeficientes cognitivo (pbest) e social (gbest). Controlam o equilíbrio individual × coletivo.</span></div>
+              </div>
+              <div class="glossary-group">
+                <h4>Conceitos Gerais</h4>
+                <div class="glossary-item"><strong>Ótimo Local</strong><span>Solução melhor que todas as vizinhas, mas não a melhor global. O maior risco em otimização.</span></div>
+                <div class="glossary-item"><strong>Convergência</strong><span>Quando a população para de melhorar. Pode indicar solução ótima ou estagnação prematura.</span></div>
+                <div class="glossary-item"><strong>Exploração × Explotação</strong><span>Trade-off central: explorar novas regiões (diversidade) vs. refinar as conhecidas (convergência).</span></div>
+                <div class="glossary-item"><strong>Score</strong><span>fitness × 1000 / (1 + custo/120 + tempo/1500) — penaliza uso excessivo de recursos computacionais.</span></div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- RANKING GLOBAL — 4 colunas por modo -->
+      <section class="start-ranking-section">
+        <div class="ranking-section-head">
+          <div>
+            <p class="start-eyebrow">Hall da Fama</p>
+            <h3 class="ranking-section-title">Melhores pontuações por modo</h3>
+          </div>
+          <span class="ranking-section-caption">Top 5 por modo · atualizado a cada visita</span>
+        </div>
+
+        <div class="ranking-modes-grid">
+
+          <!-- Mochila AG -->
+          <div class="ranking-mode-col mode-col-knapsack">
+            <div class="ranking-mode-header">
+              <div class="ranking-mode-title-group">
+                <span class="ranking-mode-label">Mochila</span>
+                <span class="ranking-mode-tag">AG</span>
+              </div>
+              <a href="{{ url_for('mochila') }}" class="ranking-mode-play">Jogar →</a>
+            </div>
+            {% set knapsack_rows = leaderboard | selectattr('game_mode', 'equalto', 'knapsack') | list %}
+            {% if knapsack_rows %}
+              {% for row in knapsack_rows[:5] %}
+                <div class="ranking-row{% if loop.index == 1 %} ranking-row-first{% endif %}">
+                  <span class="ranking-rank rank-{{ loop.index }}">{{ loop.index }}</span>
+                  <span class="ranking-name">{{ row.player_name }}</span>
+                  <span class="ranking-val">{{ row.score }}</span>
+                </div>
+              {% endfor %}
+            {% else %}
+              <p class="ranking-empty">Nenhum score ainda.<br>Seja o primeiro!</p>
+            {% endif %}
+          </div>
+
+          <!-- Formigas ACO -->
+          <div class="ranking-mode-col mode-col-ants">
+            <div class="ranking-mode-header">
+              <div class="ranking-mode-title-group">
+                <span class="ranking-mode-label">Formigas</span>
+                <span class="ranking-mode-tag">ACO</span>
+              </div>
+              <a href="{{ url_for('formigas') }}" class="ranking-mode-play">Jogar →</a>
+            </div>
+            {% set ants_rows = leaderboard | selectattr('game_mode', 'equalto', 'ants') | list %}
+            {% if ants_rows %}
+              {% for row in ants_rows[:5] %}
+                <div class="ranking-row{% if loop.index == 1 %} ranking-row-first{% endif %}">
+                  <span class="ranking-rank rank-{{ loop.index }}">{{ loop.index }}</span>
+                  <span class="ranking-name">{{ row.player_name }}</span>
+                  <span class="ranking-val">{{ row.score }}</span>
+                </div>
+              {% endfor %}
+            {% else %}
+              <p class="ranking-empty">Nenhum score ainda.<br>Seja o primeiro!</p>
+            {% endif %}
+          </div>
+
+          <!-- Pássaros PSO -->
+          <div class="ranking-mode-col mode-col-birds">
+            <div class="ranking-mode-header">
+              <div class="ranking-mode-title-group">
+                <span class="ranking-mode-label">Pássaros</span>
+                <span class="ranking-mode-tag">PSO</span>
+              </div>
+              <a href="{{ url_for('passaros') }}" class="ranking-mode-play">Jogar →</a>
+            </div>
+            {% set birds_rows = leaderboard | selectattr('game_mode', 'equalto', 'birds') | list %}
+            {% if birds_rows %}
+              {% for row in birds_rows[:5] %}
+                <div class="ranking-row{% if loop.index == 1 %} ranking-row-first{% endif %}">
+                  <span class="ranking-rank rank-{{ loop.index }}">{{ loop.index }}</span>
+                  <span class="ranking-name">{{ row.player_name }}</span>
+                  <span class="ranking-val">{{ row.score }}</span>
+                </div>
+              {% endfor %}
+            {% else %}
+              <p class="ranking-empty">Nenhum score ainda.<br>Seja o primeiro!</p>
+            {% endif %}
+          </div>
+
+          <!-- Charles Darwin — Seleção Natural -->
+          <div class="ranking-mode-col mode-col-charles">
+            <div class="ranking-mode-header">
+              <div class="ranking-mode-title-group">
+                <span class="ranking-mode-label">Charles Darwin</span>
+                <span class="ranking-mode-tag">SN</span>
+              </div>
+              <a href="{{ url_for('charles') }}" class="ranking-mode-play">Ver →</a>
+            </div>
+            {% if charles_leaderboard %}
+              {% for row in charles_leaderboard[:4] %}
+                <div class="ranking-row ranking-biome-row">
+                  <span class="ranking-biome-dot biome-{{ row.biome }}"></span>
+                  <span class="ranking-name">{{ row.biome_label }}</span>
+                  <span class="ranking-val">{{ row.best_score }}%</span>
+                </div>
+              {% endfor %}
+            {% else %}
+              <p class="ranking-empty">Nenhuma linhagem salva ainda.</p>
+            {% endif %}
+          </div>
+
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- TELA DO JOGO -->
+  <div id="game-screen" class="screen">
+    <main class="shell">
+    <section class="hero-card game-hero">
+      <div class="hero-stage">
+        <div id="hero-badge" class="stage-badge">Nível 01 · Laboratório Evolutivo</div>
+        <h1 id="hero-title">Problema da Mochila</h1>
+        <h2 id="hero-subtitle">Seleção de carga otimizada</h2>
+        <p id="hero-lead" class="lead">Ajuste a heurística e tente evoluir a melhor seleção de itens para a mochila.</p>
+
+        <div class="stage-stats">
+          <div class="stage-stat">
+            <span class="stage-label" id="mission-label">Missão</span>
+            <strong id="mission-value">Escolher a melhor carga</strong>
+          </div>
+          <div class="stage-stat">
+            <span class="stage-label" id="metric-label">Capacidade</span>
+            <strong id="metric-value">{{ capacity }}</strong>
+          </div>
+          <div class="stage-stat">
+            <span class="stage-label" id="goal-label">Itens</span>
+            <strong id="goal-value">{{ items|length }}</strong>
+          </div>
+        </div>
+      </div>
+      <div class="hero-copy">
+        <p class="eyebrow">Algoritmos Genéticos</p>
+        <div class="hero-panel-note">
+          <span class="hero-panel-chip">Run</span>
+          <span class="hero-panel-chip">Strategy</span>
+          <span class="hero-panel-chip">Score</span>
+        </div>
+        <div class="hero-image mode-art">
+          <img id="mode-hero-image" src="{{ url_for('assets', filename='mochila.png') }}" alt="Problema da Mochila">
+        </div>
+        <button id="back-btn" class="button ghost" title="Voltar para o menu">← Voltar</button>
+      </div>
+    </section>
+
+    <section class="workspace">
+      <aside class="panel registration">
+        <div id="player-display" class="player-display"></div>
+
+        <div class="badge-row">
+          <span class="badge">Capacidade: {{ capacity }}</span>
+          <span class="badge">Itens: {{ items|length }}</span>
+        </div>
+
+        <h4>Ranking e Histórico</h4>
+        <div class="history-filters">
+          <label for="history-mode-filter">Modo</label>
+          <select id="history-mode-filter">
+            <option value="all">Todos</option>
+            <option value="knapsack">Mochila</option>
+            <option value="ants">Formigas</option>
+          </select>
+
+          <label for="history-player-filter">Jogador</label>
+          <select id="history-player-filter">
+            <option value="">Todos</option>
+          </select>
+
+          <button id="history-clear-filter" class="button ghost" type="button">Limpar filtros</button>
+        </div>
+        <div id="leaderboard-root" class="ranking-grid">
+          <div class="ranking-group">
+            <h5>Mochila</h5>
+            <div id="leaderboard-knapsack" class="leaderboard">
+              {% set knapsack_count = namespace(total=0) %}
+              {% for row in leaderboard %}
+              {% if row['game_mode'] != 'ants' %}
+              {% set knapsack_count.total = knapsack_count.total + 1 %}
+              <div class="rank-row" data-score-id="{{ row['id'] }}" style="cursor: pointer;">
+                <span>{{ row['player_name'] }} <em>Mochila</em></span>
+                <strong>{{ row['score'] }}</strong>
+              </div>
+              {% endif %}
+              {% endfor %}
+              {% if knapsack_count.total == 0 %}
+              <div class="empty-state">Nenhum score de mochila ainda.</div>
+              {% endif %}
+            </div>
+          </div>
+          <div class="ranking-group">
+            <h5>Formigas</h5>
+            <div id="leaderboard-ants" class="leaderboard">
+              {% set ant_count = namespace(total=0) %}
+              {% for row in leaderboard %}
+              {% if row['game_mode'] == 'ants' %}
+              {% set ant_count.total = ant_count.total + 1 %}
+              <div class="rank-row" data-score-id="{{ row['id'] }}" style="cursor: pointer;">
+                <span>{{ row['player_name'] }} <em>Formigas</em></span>
+                <strong>{{ row['score'] }}</strong>
+              </div>
+              {% endif %}
+              {% endfor %}
+              {% if ant_count.total == 0 %}
+              <div class="empty-state">Nenhum score de formigas ainda.</div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <section class="panel controls">
+        <h3 id="controls-title">Parâmetros do AG</h3>
+        <div class="grid">
+          <label>População
+            <input id="population-size" type="number" min="2" max="500" value="{{ default_population }}">
+          </label>
+          <label>Gerações
+            <input id="generations" type="number" min="1" max="1000" value="{{ default_generations }}">
+          </label>
+          <div id="mutation-field" class="mode-field knapsack-only">
+            <label>Taxa de mutação
+            <input id="mutation-rate" type="range" min="0" max="0.5" step="0.01" value="{{ default_mutation }}">
+            <span id="mutation-value" class="mut-label">{{ '%.2f'|format(default_mutation) }}</span>
+            </label>
+          </div>
+          <label>Seleção
+            <select id="selection-model">
+              {% for option in selection_options %}
+              <option value="{{ option }}">{{ option }}</option>
+              {% endfor %}
+            </select>
+          </label>
+        </div>
+
+        <div id="ant-settings" class="ant-settings hidden">
+          <div class="ant-setting-card">
+            <label for="ant-evaporation">Evaporação</label>
+            <input id="ant-evaporation" type="range" min="0.2" max="0.95" step="0.01" value="{{ default_evaporation }}">
+            <span id="ant-evaporation-value" class="mut-label">{{ '%.2f'|format(default_evaporation) }}</span>
+          </div>
+          <div class="ant-setting-card">
+            <label for="ant-pheromone">Intensidade de feromônio</label>
+            <input id="ant-pheromone" type="range" min="0.5" max="4" step="0.1" value="{{ default_pheromone }}">
+            <span id="ant-pheromone-value" class="mut-label">{{ '%.1f'|format(default_pheromone) }}</span>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="run-btn" class="button primary">Iniciar heurística AG</button>
+          <button id="sound-btn" class="button ghost">Ativar som</button>
+        </div>
+
+        <div id="progress-wrap" class="progress-wrap hidden">
+          <div class="progress-label">Evoluindo solução...</div>
+          <div class="progress-bar"><span id="progress-bar"></span></div>
+        </div>
+
+        <canvas id="fitness-chart" width="840" height="260"></canvas>
+        <div class="ant-map-shell">
+          <canvas id="ant-map-canvas" width="840" height="260" class="ant-map hidden"></canvas>
+          <div id="ant-map-legend" class="ant-map-legend hidden">
+            <span><i class="legend-node"></i> Nó da colônia</span>
+            <span><i class="legend-route"></i> Trilha dominante</span>
+            <span><i class="legend-home"></i> Base</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel results">
+        <h3 id="results-title">Resultado</h3>
+        <div id="summary" class="summary empty-state">Execute o AG para ver o melhor cromossomo.</div>
+
+        <div class="result-columns">
+          <div>
+            <h4 id="available-title">Itens disponíveis</h4>
+            <div id="available-items" class="table">
+              {% for item in items %}
+              <div class="table-row"><span>{{ item['name'] }}</span><span>{{ item['weight'] }}</span><span>{{ item['value'] }}</span></div>
+              {% endfor %}
+            </div>
+          </div>
+          <div>
+            <h4 id="selected-title">Itens escolhidos</h4>
+            <div id="selected-items" class="table empty-state">Nenhum item selecionado ainda.</div>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+  </div>
+
+  <!-- MODAL OVERLAY -->
+  <div id="modal-overlay" class="modal-overlay hidden"></div>
+
+  <!-- MODAL DE DETALHES DO SCORE -->
+  <div id="score-modal" class="modal hidden">
+    <div class="modal-content">
+      <button id="modal-close" class="modal-close">&times;</button>
+      <h2 id="modal-title">Detalhes do Score</h2>
+      
+      <div class="modal-body">
+        <div class="modal-section">
+          <h3>Resultado</h3>
+          <div class="modal-grid">
+            <div class="modal-item">
+              <span class="modal-label">Jogador</span>
+              <span id="modal-player" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Score</span>
+              <span id="modal-score" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Fitness</span>
+              <span id="modal-fitness" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Peso/Capacidade</span>
+              <span id="modal-weight" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Tempo</span>
+              <span id="modal-time" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Data</span>
+              <span id="modal-date" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Modo</span>
+              <span id="modal-mode" class="modal-value">-</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-section">
+          <h3>Parâmetros do AG</h3>
+          <div class="modal-grid">
+            <div class="modal-item">
+              <span class="modal-label">População</span>
+              <span id="modal-population" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Gerações</span>
+              <span id="modal-generations" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Taxa de Mutação</span>
+              <span id="modal-mutation" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Seleção</span>
+              <span id="modal-selection" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Evaporação</span>
+              <span id="modal-evaporation" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Feromônio</span>
+              <span id="modal-pheromone" class="modal-value">-</span>
+            </div>
+            <div class="modal-item">
+              <span class="modal-label">Custo Computacional</span>
+              <span id="modal-cost" class="modal-value">-</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-section">
+          <h3>Itens Selecionados</h3>
+          <div id="modal-items" class="modal-items">-</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.APP_STATE = {
+      capacity: {{ capacity }},
+      items: {{ items | tojson }},
+      antNodes: {{ ant_nodes | tojson }},
+      defaultEvaporation: {{ default_evaporation }},
+      defaultPheromone: {{ default_pheromone }},
+    };
+  </script>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
